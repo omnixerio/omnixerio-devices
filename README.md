@@ -1,10 +1,22 @@
-# Ultreon Devices Mod [![CircleCI](https://dl.circleci.com/status-badge/img/gh/Ultreon/devices-mod/tree/1.19.3-development.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/Ultreon/devices-mod/tree/1.19.3-development)
+# Omnixerio Devices Mod [![CircleCI](https://dl.circleci.com/status-badge/img/gh/Ultreon/devices-mod/tree/1.19.3-development.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/Ultreon/devices-mod/tree/1.19.3-development)
 **Language:** Java  
 **Minecraft Version:** `1.21.1`  
 **Mod Loader:** [Forge](https://files.minecraftforge.net/), [NeoForge](https://neoforged.net/), [Fabric](https://fabricmc.net/)  
 **Download:** [[CurseForge]](https://curseforge.com/minecraft/mc-mods/devices-mod), [[CurseForge Legacy]](https://legacy.curseforge.com/minecraft/mc-mods/devices-mod), [[Modrinth]](https://modrinth.com/mod/devices-mod)
 
 *Fork of [MrCrayfish's Device Mod](https://github.com/MrCrayfish/MrCrayfishDeviceMod)*
+
+---
+
+![Mod Loader: Fabric / NeoForge](https://img.shields.io/badge/Mod_Loader_-Fabric_%26_NeoForge-6a6a6a?style=for-the-badge&labelColor=272727)  
+
+[![Omnixerio Git](https://img.shields.io/badge/GitHub-6a6a6a?style=for-the-badge&labelColor=272727&logo=github)](https://github.com/omnixerio/omnixerio-devices) [![Omnixerio Git](https://img.shields.io/badge/Omnixerio_Git-6a6a6a?style=for-the-badge&labelColor=272727&logo=git)](https://git.ultreon.dev/omnixerio/omnixerio-devices)  
+
+[![CurseForge](https://img.shields.io/badge/-Modrinth-6a6a6a?style=for-the-badge&labelColor=272727&logo=curseforge)](https://modrinth.com/mod/motobox-reborn)
+[![Modrinth](https://img.shields.io/badge/-Modrinth-6a6a6a?style=for-the-badge&labelColor=272727&logo=modrinth)](https://modrinth.com/mod/motobox-reborn)
+[![Discord Server](https://img.shields.io/badge/Discord-6a6a6a?style=for-the-badge&labelColor=272727&logo=discord)](https://discord.gg/WePT9v2CmQ)
+
+---
 
 ## License Notes
 Some code is used from other projects with other licenses.
@@ -13,10 +25,13 @@ Some code is used from other projects with other licenses.
 
 [@MrCrayfish](https://github.com/MrCrayfish) has said on his discord server that we can use his code and even the assets for this port.
 
+---
 
 ## Credits
 * Thanks to [@MrCrayfish](https://github.com/MrCrayfish) for the original Device Mod.
 * Thanks to [@Jab125](https://github.com/Jab125) for helping with porting this mod.
+
+---
 
 ## Related repos
 * [GitWeb Sites](https://github.com/omnixerio/gitweb-sites) (Websites for the GitWeb application)

@@ -5,10 +5,10 @@
   "name": "Omnixerio Devices",
   "description": "Adds working electronic devices into Minecraft!\nCurseForge: https://curseforge.com/minecraft/mc-mods/devices-mod\nModrinth: https://modrinth.com/mod/devices-mod\nSource Code: https://github.com/omnixerio/devices-mod\n\nOriginal mod made by MrCrayfish called \"MrCrayfish's Device Mod\".\nAvailable at: https://mrcrayfish.com/mods/cdm\nSource Code: https://github.com/MrCrayfish/MrCrayfishDeviceMod",
   "authors": [
-    "Ultreon Team"
+    "Omnixerio Studios"
   ],
   "contributors": [
-    "Qboi123",
+    "QboiDev",
     "Jab125",
     "MrCrayfish",
     "MinecraftDoodler",
@@ -26,10 +26,10 @@
     "CreepergamingsMC"
   ],
   "contact": {
-    "website": "https://ultreon.github.io",
-    "repo": "https://github.com/omnixerio/devices-mod",
-    "issues": "https://github.com/omnixerio/devices-mod/issues",
-    "sources": "https://github.com/omnixerio/devices-mod"
+    "website": "https://ultreon.dev",
+    "repo": "https://github.com/omnixerio/omnixerio-devices",
+    "issues": "https://github.com/omnixerio/omnixerio-devices/issues",
+    "sources": "https://github.com/omnixerio/omnixerio-devices"
   },
   "license": "GPL-3.0",
   "icon": "devices_mod.png",
@@ -43,6 +43,9 @@
     ],
     "fabric-datagen": [
       "dev.ultreon.devices.datagen.DevicesDataGenerator"
+    ],
+    "modmenu": [
+      "dev.ultreon.devices.fabric.DevicesModMenuApiImpl"
     ]
   },
   "mixins": [
@@ -51,15 +54,14 @@
   ],
   "depends": {
     "fabricloader": ">=0.17",
-    "minecraft": ["1.21.1"],
-    "architectury": ">=13 <14",
-    "forgeconfigapiport": "*"
+    "minecraft": "1.21.1",
+    "architectury": ">=13 <14"
   },
   "custom": {
     "modmenu": {
       "links": {
-        "modmenu.discord": "https://discord.gg/dtdc46g6ry",
-        "modmenu.youtube": "https://youtube.com/@ultreon",
+        "modmenu.discord": "https://discord.gg/WePT9v2CmQ",
+        "modmenu.youtube": "https://youtube.com/@omnixerio",
         "modmenu.curseforge": "https://www.curseforge.com/minecraft/mc-mods/devices-mod",
         "modmenu.modrinth": "https://modrinth.com/mod/devices-mod"
       }

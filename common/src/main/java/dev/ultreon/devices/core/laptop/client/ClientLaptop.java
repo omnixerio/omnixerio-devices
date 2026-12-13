@@ -1,7 +1,6 @@
 package dev.ultreon.devices.core.laptop.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.ultreon.devices.core.laptop.common.TaskBar;
 import dev.ultreon.devices.debug.DebugLog;
 import dev.ultreon.devices.network.PacketHandler;
@@ -20,9 +19,9 @@ import static dev.ultreon.devices.core.laptop.client.ClientLaptopScreen.LAPTOP_G
 // NO STATICS
 public class ClientLaptop {
     public static final HashMap<UUID, ClientLaptop> laptops = new HashMap<>(); // current active client laptops
-    public static final int DEVICE_HEIGHT = 216;
+    public static final int DEVICE_HEIGHT = 248;
     public static final int SCREEN_HEIGHT = DEVICE_HEIGHT - 20;
-    public static final int DEVICE_WIDTH = 384;
+    public static final int DEVICE_WIDTH = 435;
     public static final int SCREEN_WIDTH = DEVICE_WIDTH - 20;
 
     private UUID uuid;
@@ -49,10 +48,6 @@ public class ClientLaptop {
 
     public void sendPacket(String type, CompoundTag nbt) {
         PacketHandler.sendToServer(new C2SUpdatePacket(this.uuid, type, nbt));
-    }
-
-    public void renderBezels(final @NotNull PoseStack pose, final int mouseX, final int mouseY, float partialTicks) { // no bezels
-
     }
 
     //@Override

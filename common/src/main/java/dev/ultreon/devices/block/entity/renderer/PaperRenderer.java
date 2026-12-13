@@ -7,6 +7,7 @@ import dev.ultreon.devices.api.print.IPrint;
 import dev.ultreon.devices.api.print.PrintingManager;
 import dev.ultreon.devices.block.PaperBlock;
 import dev.ultreon.devices.block.entity.PaperBlockEntity;
+import dev.ultreon.devices.block.entity.model.PaperModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,14 +27,22 @@ import org.joml.Vector3f;
 import java.awt.*;
 import java.util.Objects;
 
-import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-
 /**
  * @author MrCrayfish
  */
-public record PaperRenderer(
-        BlockEntityRendererProvider.Context context) implements BlockEntityRenderer<PaperBlockEntity> {
+public final class PaperRenderer implements BlockEntityRenderer<PaperBlockEntity> {
+    ;
     private static long TextureIndex = 0;
+    private final BlockEntityRendererProvider.Context context;
+    private final PaperModel paperModel = new PaperModel(Minecraft.getInstance().getEntityModels().bakeLayer(PaperModel.LAYER_LOCATION));
+
+    /**
+     *
+     */
+    public PaperRenderer(
+            BlockEntityRendererProvider.Context context) {
+        this.context = context;
+    }
 
 
     @SuppressWarnings("SameParameterValue")
@@ -144,9 +153,9 @@ public record PaperRenderer(
             if (print != null) {
                 CompoundTag data = print.toTag();
                 if (data.contains("pixels", Tag.TAG_INT_ARRAY) && data.contains("resolution", Tag.TAG_INT)) {
-                    RenderSystem.setShaderTexture(0, PrinterRenderer.PaperModel.TEXTURE);
+                    RenderSystem.setShaderTexture(0, PaperModel.TEXTURE);
 
-                    // TODO: Fix in either 0.9 or 0.10
+                    // TODO: Fix in either 0.10 or 0.11
 //                    if (OmnixerioDevicesMod.getConfig().renderPrinted3D && !data.getBoolean("cut")) {
 //                        drawCuboid(0, 0, 0, 16, 16, 1, bufferSource);
 //                    }
@@ -156,9 +165,11 @@ public record PaperRenderer(
                     //region <RenderPrint()>
                     pose.pushPose();
                     {
+                        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entitySolid(PaperModel.TEXTURE));
+                        paperModel.renderToBuffer(pose, buffer, 0xffffffff, packedOverlay, packedLight);
+
                         IPrint.Renderer renderer = PrintingManager.getRenderer(print);
-                        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entitySolid(PrinterRenderer.PaperModel.TEXTURE));
-                        renderer.render(pose, data, packedLight, NO_OVERLAY, blockEntity.getBlockState().getValue(PaperBlock.FACING));
+                        renderer.render(pose, data, packedLight, packedOverlay, blockEntity.getBlockState().getValue(PaperBlock.FACING));
                     }
                     pose.popPose();
                     //endregion
@@ -181,4 +192,28 @@ public record PaperRenderer(
         pose.popPose();
         //endregion
     }
+
+    public BlockEntityRendererProvider.Context context() {
+        return context;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj == this) return true;
+        if (obj == null || obj.getClass() != this.getClass()) return false;
+        var that = (PaperRenderer) obj;
+        return Objects.equals(this.context, that.context);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(context);
+    }
+
+    @Override
+    public String toString() {
+        return "PaperRenderer[" +
+                "context=" + context + ']';
+    }
+
 }

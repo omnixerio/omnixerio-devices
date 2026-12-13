@@ -4,26 +4,16 @@ package dev.ultreon.devices.block.entity.renderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.ultreon.devices.OmnixerioDevicesMod;
 import dev.ultreon.devices.api.print.IPrint;
 import dev.ultreon.devices.api.print.PrintingManager;
 import dev.ultreon.devices.block.PrinterBlock;
 import dev.ultreon.devices.block.entity.PrinterBlockEntity;
+import dev.ultreon.devices.block.entity.model.PaperModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.model.Model;
-import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
@@ -34,15 +24,19 @@ import java.util.Objects;
 /**
  * @author MrCrayfish
  */
-public record PrinterRenderer(BlockEntityRendererProvider.Context context) implements BlockEntityRenderer<PrinterBlockEntity> {
+public final class PrinterRenderer implements BlockEntityRenderer<PrinterBlockEntity> {
     private static final Quaternionf tmpQ = new Quaternionf();
     public static final float DEG2RAD = 0.017453292519943295f;
     public static final double PIXEL_SIZE = 0.015625;
+    private final BlockEntityRendererProvider.Context context;
+    private final PaperModel paperModel = new PaperModel(Minecraft.getInstance().getEntityModels().bakeLayer(PaperModel.LAYER_LOCATION));
+
+    public PrinterRenderer(BlockEntityRendererProvider.Context context) {
+        this.context = context;
+    }
 
     @Override
     public void render(PrinterBlockEntity blockEntity, float partialTick, @NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        PaperModel paperModel = new PaperModel(Minecraft.getInstance().getEntityModels().bakeLayer(PaperModel.LAYER_LOCATION));
-
         BlockState state = Objects.requireNonNull(blockEntity.getLevel()).getBlockState(blockEntity.getBlockPos());
         if (state.getBlock() != blockEntity.getBlock())
             return;
@@ -54,12 +48,12 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
 
         if (blockEntity.hasPaper()) {
             pose.pushPose();
-            renderPaper(pose, bufferSource, packedLight, state, paperModel);
+            renderPaper(pose, bufferSource, packedOverlay, packedLight, state);
             pose.popPose();
         }
 
         pose.pushPose();
-        renderPrint(blockEntity, pose, state, bufferSource, packedLight, packedOverlay, paperModel);
+        renderPrint(blockEntity, pose, state, bufferSource, packedLight, packedOverlay);
         pose.popPose();
 
         pose.pushPose();
@@ -70,7 +64,7 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
         pose.popPose();
     }
 
-    private static void renderPaper(@NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedLight, BlockState state, PaperModel paperModel) {
+    private void renderPaper(@NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedOverlay, int packedLight, BlockState state) {
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.setShaderTexture(0, PaperModel.TEXTURE);
 
@@ -81,10 +75,10 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
         pose.translate(-13 * PIXEL_SIZE, -13 * PIXEL_SIZE, -1 * PIXEL_SIZE);
         pose.scale(0.3f, 0.3f, 0.3f);
 
-        drawBuffer(pose, bufferSource, packedLight, paperModel);
+        drawBuffer(pose, bufferSource, packedOverlay, packedLight, paperModel);
     }
 
-    private static void renderPrint(PrinterBlockEntity blockEntity, @NotNull PoseStack pose, BlockState state, @NotNull MultiBufferSource bufferSource, int packedLight, int packedOverlay, PaperModel paperModel) {
+    private void renderPrint(PrinterBlockEntity blockEntity, @NotNull PoseStack pose, BlockState state, @NotNull MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         if (blockEntity.isLoading()) {
             pose.translate(0.5, 0.5, 0.5);
             pose.mulPose(state.getValue(PrinterBlock.FACING).getRotation());
@@ -95,7 +89,7 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
             pose.translate(-13 * PIXEL_SIZE, -13 * PIXEL_SIZE, -1 * PIXEL_SIZE);
             pose.scale(0.3f, 0.3f, 0.3f);
 
-            drawBuffer(pose, bufferSource, packedLight, paperModel);
+            drawBuffer(pose, bufferSource, packedOverlay, packedLight, paperModel);
         } else if (blockEntity.isPrinting()) {
             pose.translate(0.5, 0.078125, 0.5);
             pose.mulPose(state.getValue(PrinterBlock.FACING).getRotation());
@@ -105,7 +99,7 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
             pose.translate(-13 * PIXEL_SIZE, -13 * PIXEL_SIZE, -0.5 * PIXEL_SIZE);
             pose.scale(0.3f, 0.3f, 0.3f);
 
-            drawBuffer(pose, bufferSource, packedLight, paperModel);
+            drawBuffer(pose, bufferSource, packedOverlay, packedLight, paperModel);
 
             pose.translate(0.4, 0.085, -0.001);
             pose.mulPose(tmpQ.identity().rotateY(180f * DEG2RAD));
@@ -115,11 +109,9 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
             if (print != null) {
                 pose.pushPose();
                 pose.translate(-15 * 0.0625, 15 * 0.03125, 0);
-                pose.scale(1 / 16384f, 1 / 16384f, 1 / 16384f);
                 pose.scale(1 / 1.5f, 1 / 1.5f, 1 / 1.5f);
 
                 IPrint.Renderer renderer = PrintingManager.getRenderer(print);
-                VertexConsumer buffer = bufferSource.getBuffer(paperModel.renderType(PaperModel.TEXTURE));
                 renderer.render(pose, print.toTag(), packedLight, packedOverlay, blockEntity.getBlockState().getValue(PrinterBlock.FACING));
                 pose.popPose();
             }
@@ -127,9 +119,9 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
         }
     }
 
-    private static void drawBuffer(@NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedLight, PaperModel paperModel) {
+    private static void drawBuffer(@NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedOverlay, int packedLight, PaperModel paperModel) {
         VertexConsumer buffer = bufferSource.getBuffer(paperModel.renderType(PaperModel.TEXTURE));
-        paperModel.renderToBuffer(pose, buffer, 1, 1, 1);
+        paperModel.renderToBuffer(pose, buffer, 0xffffffff, packedOverlay, packedLight);
     }
 
     private static void renderDisplay(PrinterBlockEntity blockEntity, @NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, BlockState state) {
@@ -140,7 +132,7 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
         pose.mulPose(state.getValue(PrinterBlock.FACING).getRotation());
         pose.mulPose(tmpQ.identity().rotateY(180f * DEG2RAD));
         pose.translate(0.0675, 0.005, -0.032);
-        pose.translate((8 -5.85) * 0.0625, (8 -5) * 0.0625, (-4.25) * 0.0625);
+        pose.translate((8 - 5.85) * 0.0625, (8 - 5) * 0.0625, (-4.25) * 0.0625);
         pose.pushPose();
         pose.scale(-0.010416667f, -0.010416667f, -0.010416667f);
         pose.mulPose(tmpQ.identity().rotateX((90 + 22.5f) * DEG2RAD));
@@ -152,33 +144,28 @@ public record PrinterRenderer(BlockEntityRendererProvider.Context context) imple
         RenderSystem.depthMask(true);
     }
 
-    public static class PaperModel extends Model {
-        public static final ResourceLocation TEXTURE = OmnixerioDevicesMod.id("textures/block/paper.png");
-        public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(OmnixerioDevicesMod.id("paper_model"), "main");
-        private final ModelPart root;
-        private final ModelPart main;
-
-        public PaperModel(ModelPart pRoot) {
-            super(RenderType::entitySolid);
-            this.root = pRoot;
-            this.main = pRoot.getChild("main");
-        }
-
-        public static LayerDefinition createBodyLayer() {
-            MeshDefinition meshdefinition = new MeshDefinition();
-            PartDefinition partdefinition = meshdefinition.getRoot();
-            partdefinition.addOrReplaceChild("main", CubeListBuilder.create().texOffs(0, 0).addBox(0, 0, 0, 22, 30, 1), PartPose.offset(0f, 0f, 0f));
-            return LayerDefinition.create(meshdefinition, 64, 32);
-        }
-
-        public ModelPart getMain() {
-            return main;
-        }
-
-        @Override
-        public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int i, int j, int k) {
-            RenderSystem.setShaderTexture(0, TEXTURE);
-            this.root.render(poseStack, vertexConsumer, i, j, k);
-        }
+    public BlockEntityRendererProvider.Context context() {
+        return context;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj == this) return true;
+        if (obj == null || obj.getClass() != this.getClass()) return false;
+        var that = (PrinterRenderer) obj;
+        return Objects.equals(this.context, that.context);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(context);
+    }
+
+    @Override
+    public String toString() {
+        return "PrinterRenderer[" +
+                "context=" + context + ']';
+    }
+
+
 }

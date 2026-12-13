@@ -6,6 +6,7 @@ import dev.architectury.registry.ReloadListenerRegistry;
 import dev.architectury.registry.client.level.entity.EntityModelLayerRegistry;
 import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
 import dev.ultreon.devices.api.ApplicationManager;
+import dev.ultreon.devices.block.entity.model.PaperModel;
 import dev.ultreon.devices.block.entity.renderer.*;
 import dev.ultreon.devices.client.RenderRegistry;
 import dev.ultreon.devices.core.Laptop;
@@ -315,6 +316,6 @@ public class ClientModEvents {
 
     public static void registerLayerDefinitions() {
         LOGGER.info("Registering layer definitions.");
-        EntityModelLayerRegistry.register(PrinterRenderer.PaperModel.LAYER_LOCATION, PrinterRenderer.PaperModel::createBodyLayer);
+        EntityModelLayerRegistry.register(PaperModel.LAYER_LOCATION, PaperModel::createBodyLayer);
     }
 }

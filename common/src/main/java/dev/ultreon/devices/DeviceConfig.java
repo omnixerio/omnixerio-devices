@@ -43,12 +43,16 @@ public class DeviceConfig {
     public int customPrintSpeed = 20;
     public int maxPaperCount = 64;
 
+    // Clock
+    public boolean clock24h = true;
+
     // Pixel Painter
     public boolean pixelPainterEnable = true;
     public boolean renderPrinted3D = false;
 
     // Debug
     public boolean debugButton = Platform.isDevelopmentEnvironment();
+
 
 
     public void readSyncTag(CompoundTag tag) {
@@ -91,6 +95,9 @@ public class DeviceConfig {
         addInt(printer, "customPrintSpeed", "The amount of seconds it takes to print a page. This is overridden if overridePrintSpeed is enabled.", customPrintSpeed, 1, 600);
         addInt(printer, "maxPaperCount", "The maximum amount of paper that can be used in the printer.", maxPaperCount, 1, 99);
 
+        Json5Object clock = addObject(root, "clock", "Configuration for clock");
+        addBoolean(clock, "clock24h", "Should the clock display time in 24h format?", clock24h);
+
         Json5Object pixelPainter = addObject(root, "pixelPainter", "Configuration for printers");
         addBoolean(pixelPainter, "enabled", "Enable or disable the Pixel Painter app.", pixelPainterEnable);
         addBoolean(pixelPainter, "renderPrinted3D", "Should the pixels on printed pictures be render in 3D? Warning, this will decrease the performance of the game. You shouldn't enable it if you have a slow computer.", renderPrinted3D);
@@ -129,9 +136,12 @@ public class DeviceConfig {
             pixelPainterEnable = getBoolean(pixelPainter, "enabled", pixelPainterEnable);
             renderPrinted3D = getBoolean(pixelPainter, "renderPrinted3D", renderPrinted3D);
 
+            Json5Object clock = getObject(object, "clock");
+            clock24h = getBoolean(clock, "clock24h", clock24h);
+
             Json5Object debug = getObject(object, "debug");
-            debugButton = getBoolean(pixelPainter, "debugButton", debugButton);
-        } catch (IOException e) {
+            debugButton = getBoolean(debug, "debugButton", debugButton);
+        } catch (IOException ignored) {
 
         }
     }

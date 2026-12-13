@@ -61,7 +61,7 @@ public final class OmnixerioDevicesModNeoForge {
 
         // Client side stuff
         if (FMLEnvironment.dist.isClient()) {
-            OmnixerioDevicesModNeoForgeClient.init(modEventBus);
+            OmnixerioDevicesModNeoForgeClient.init(modEventBus, container);
             if (!DatagenModLoader.isRunningDataGen()) {
                 LOGGER.info("Registering the reload listener.");
 //            ((ReloadableResourceManager) Minecraft.getInstance().getResourceManager()).registerReloadListener(this);

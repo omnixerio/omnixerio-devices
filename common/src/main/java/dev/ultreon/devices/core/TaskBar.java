@@ -113,10 +113,12 @@ public class TaskBar {
         bgColor = new Color(Color.HSBtoRGB(hsb[0], hsb[1], hsb[2]));
         RenderSystem.setShaderColor(bgColor.getRed() / 255f, bgColor.getGreen() / 255f, bgColor.getBlue() / 255f, 1f);
 
+        int sw = OmnixerioDevicesMod.getConfig().clock24h ? 35 : 51;
+
         int trayItemsWidth = trayItems.size() * 14;
         graphics.blit(APP_BAR_GUI, x, y, 1, 18, 0, 0, 1, 18, 256, 256);
-        graphics.blit(APP_BAR_GUI, x + 1, y, Laptop.getScreenWidth() - 36 - trayItemsWidth, 18, 1, 0, 1, 18, 256, 256);
-        graphics.blit(APP_BAR_GUI, x + Laptop.getScreenWidth() - 35 - trayItemsWidth, y, 35 + trayItemsWidth, 18, 2, 0, 1, 18, 256, 256);
+        graphics.blit(APP_BAR_GUI, x + 1, y, Laptop.getScreenWidth() - sw - 1 - trayItemsWidth, 18, 1, 0, 1, 18, 256, 256);
+        graphics.blit(APP_BAR_GUI, x + Laptop.getScreenWidth() - sw - trayItemsWidth, y, 35 + trayItemsWidth + sw, 18, 2, 0, 1, 18, 256, 256);
 
         RenderSystem.disableBlend();
 
@@ -132,10 +134,16 @@ public class TaskBar {
 
         assert mc.level == null || mc.player != null;
        // assert mc.level != null; //can no longer assume
-        graphics.drawString(mc.font, timeToString(mc.level != null ? mc.level.getDayTime() : 0), x + Laptop.getScreenWidth() - 31, y + 5, Color.WHITE.getRGB(), true);
+        int startX;
+        if (OmnixerioDevicesMod.getConfig().clock24h) {
+            graphics.drawString(mc.font, timeToString(mc.level != null ? mc.level.getDayTime() : 0), x + Laptop.getScreenWidth() - 31, y + 5, Color.WHITE.getRGB(), true);
+            startX = x + Laptop.getScreenWidth() - 48;
+        } else {
+            graphics.drawString(mc.font, timeToString(mc.level != null ? mc.level.getDayTime() : 0), x + Laptop.getScreenWidth() - 47, y + 5, Color.WHITE.getRGB(), true);
+            startX = x + Laptop.getScreenWidth() - 64;
+        }
 
         /* Settings App */
-        int startX = x + Laptop.getScreenWidth() - 48;
         for (int i = 0; i < trayItems.size(); i++) {
             int posX = startX - (trayItems.size() - 1 - i) * 14;
             if (isMouseInside(mouseX, mouseY, posX, y + 2, posX + 13, y + 15)) {
@@ -169,6 +177,9 @@ public class TaskBar {
         }
 
         int startX = x + Laptop.getScreenWidth() - 48;
+        if (!OmnixerioDevicesMod.getConfig().clock24h)
+            startX -= 16;
+
         for (int i = 0; i < trayItems.size(); i++) {
             int posX = startX - (trayItems.size() - 1 - i) * 14;
             if (isMouseInside(mouseX, mouseY, posX, y + 2, posX + 13, y + 15)) {
@@ -187,7 +198,11 @@ public class TaskBar {
     public static String timeToString(long time) {
         int hours = (int) ((Math.floor(time / 1000d) + 6) % 24);
         int minutes = (int) Math.floor((time % 1000) / 1000d * 60);
-        return String.format("%02d:%02d", hours, minutes);
+        if (OmnixerioDevicesMod.getConfig().clock24h) {
+            return String.format("%02d:%02d", hours, minutes);
+        }
+        boolean pm = hours >= 12;
+        return String.format("%02d:%02d %s", hours % 12, minutes, pm ? "PM" : "AM");
     }
 
     public Laptop getLaptop() {

@@ -111,20 +111,6 @@ publishing {
             from components.java
         }
     }
-
-    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-    repositories {
-        // Add repositories to publish to here.
-
-        // Setup the repository to publish to.
-        repositories {
-            maven {
-                name = "Main"
-                url = uri("${rootProject.projectDir}/.maven_repo")
-            }
-            mavenLocal()
-        }
-    }
 }
 
 // Remove gradle's stupid module metadata that breaks mods.
