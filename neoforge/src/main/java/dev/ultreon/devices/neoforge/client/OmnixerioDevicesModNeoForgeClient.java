@@ -9,14 +9,16 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 public class OmnixerioDevicesModNeoForgeClient {
     public static void init(IEventBus modEventBus, ModContainer container) {
-        ClientModEvents.clientSetup();
         modEventBus.addListener(OmnixerioDevicesModNeoForgeClient::onClientSetup);
 
         container.registerExtensionPoint(IConfigScreenFactory.class, (modContainer, back) -> new ConfigurationScreen(back));
     }
 
     private static void onClientSetup(FMLClientSetupEvent evt) {
-        ClientModEvents.registerRenderers();
-        ClientModEvents.registerItemProperties();
+        evt.enqueueWork(() -> {
+            ClientModEvents.clientSetup();
+            ClientModEvents.registerRenderers();
+            ClientModEvents.registerItemProperties();
+        });
     }
 }
