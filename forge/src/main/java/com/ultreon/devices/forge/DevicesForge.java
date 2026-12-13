@@ -10,6 +10,7 @@ import com.ultreon.devices.api.print.IPrint;
 import com.ultreon.devices.api.print.PrintingManager;
 import com.ultreon.devices.core.Laptop;
 import com.ultreon.devices.event.WorldDataHandler;
+import com.ultreon.devices.forge.client.DevicesForgeClient;
 import com.ultreon.devices.init.RegistrationHandler;
 import dev.architectury.platform.forge.EventBuses;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +30,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.forgespi.language.IModInfo;
 import org.slf4j.Logger;
@@ -78,6 +80,10 @@ public final class DevicesForge {
         EventBuses.registerModEventBus(Devices.MOD_ID, FMLJavaModLoadingContext.get().getModEventBus());
         this.modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         this.modEventBus.register(BuiltinAppsRegistration.class);
+
+        if (FMLEnvironment.dist.isClient()) {
+            new DevicesForgeClient(this.modEventBus);
+        }
 
         Devices.preInit();
 

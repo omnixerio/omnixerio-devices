@@ -8,9 +8,8 @@ import com.ultreon.devices.api.app.Application;
 import com.ultreon.devices.api.print.IPrint;
 import com.ultreon.devices.api.print.PrintingManager;
 import com.ultreon.devices.api.task.TaskManager;
-import com.ultreon.devices.api.utils.OnlineRequest;
+import com.ultreon.devices.client.DevicesClient;
 import com.ultreon.devices.core.client.ClientNotification;
-import com.ultreon.devices.core.client.debug.ClientAppDebug;
 import com.ultreon.devices.core.io.task.*;
 import com.ultreon.devices.core.network.task.TaskConnect;
 import com.ultreon.devices.core.network.task.TaskGetDevices;
@@ -38,7 +37,6 @@ import com.ultreon.devices.programs.example.task.TaskNotificationTest;
 import com.ultreon.devices.programs.system.SystemApp;
 import com.ultreon.devices.programs.system.task.*;
 import com.ultreon.devices.util.SiteRegistration;
-import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.injectables.targets.ArchitecturyTarget;
@@ -65,9 +63,7 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Constructor;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -78,17 +74,10 @@ public abstract class Devices {
 
     public static final DeferredSupplier<CreativeModeTab> TAB_DEVICE = DeviceTab.create();
     public static final Supplier<RegistrarManager> REGISTRIES = Suppliers.memoize(() -> RegistrarManager.get(MOD_ID));
-    public static final List<SiteRegistration> SITE_REGISTRATIONS = new ProtectedArrayList<>();
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final DevicesEarlyConfig EARLY_CONFIG = DevicesEarlyConfig.load();
     private static final Pattern DEV_PREVIEW_PATTERN = Pattern.compile("\\d+\\.\\d+\\.\\d+-dev\\d+");
     private static final boolean IS_DEV_PREVIEW = DEV_PREVIEW_PATTERN.matcher(Reference.VERSION).matches();
-    private static final String GITWEB_REGISTER_URL = "https://ultreon.gitlab.io/gitweb/site_register.json";
-    private static final boolean PROTECT_FROM_LAUNCH = false;
-//    private static final Logger ULTRAN_LANG_LOGGER = LoggerFactory.getLogger("UltranLang");
-    @SuppressWarnings("MismatchedQueryAndUpdateOfCollection")
-    private static final SiteRegisterStack SITE_REGISTER_STACK = new SiteRegisterStack();
-
     //---- Registry : Start ----//
     public static MappedRegistry<TrayItem> trayItemRegistry = new MappedRegistry<>(ResourceKey.createRegistryKey(id("tray_item")), Lifecycle.stable());
     //---- Registry : End ----//
@@ -129,16 +118,16 @@ public abstract class Devices {
 
         registerApplications();
 
-        EnvExecutor.runInEnv(Env.CLIENT, () -> () -> {
-            ClientAppDebug.register();
-            ClientModEvents.clientSetup();
-            Devices.setupSiteRegistrations();
-        });
+        if (Platform.getEnvironment() == Env.CLIENT) {
+            DevicesClient.preInit();
+        }
 
         setupEvents();
 
-        EnvExecutor.runInEnv(Env.CLIENT, () -> Devices::setupClientEvents);
-        if (!ArchitecturyTarget.getCurrentTarget().equals("forge")) {
+        if (Platform.getEnvironment() == Env.CLIENT) {
+            DevicesClient.init();
+        }
+        if (!Platform.isForge()) {
             loadComplete();
         }
     }
@@ -369,12 +358,6 @@ public abstract class Devices {
     }
 
     private static void setupClientEvents() {
-        ClientPlayerEvent.CLIENT_PLAYER_QUIT.register((player -> {
-            DebugLog.log("Client disconnected from server");
-
-            allowedApps = null;
-            DeviceConfig.restore();
-        }));
     }
 
     private static void setupEvents() {
@@ -391,201 +374,7 @@ public abstract class Devices {
         }));
     }
 
-    private static void setupSiteRegistrations() {
-        setupSiteRegistration(GITWEB_REGISTER_URL);
-    }
-
-    private static CompletableFuture<Void> setupSiteRegistration(String url) {
-        SITE_REGISTER_STACK.push();
-
-        enum Type {
-            SITE_REGISTER, REGISTRATION
-        }
-
-        CompletableFuture<Void> future = new CompletableFuture<>();
-
-        OnlineRequest.getInstance().make(url, (success, response) -> CompletableFuture.runAsync(() -> {
-            if (success) {
-                JsonElement root = JsonParser.parseString(response);
-                DebugLog.log("root = " + root);
-                JsonArray rootArray = root.getAsJsonArray();
-                for (JsonElement rootRegister : rootArray) {
-                    DebugLog.log("rootRegister = " + rootRegister);
-                    JsonObject elem = rootRegister.getAsJsonObject();
-                    parseRegister(elem);
-                }
-            } else {
-                LOGGER.error("Error occurred when loading site registrations at: " + url);
-                return;
-            }
-            SITE_REGISTER_STACK.pop();
-        }));
-
-        return future;
-    }
-
-    private static void parseRegister(JsonObject elem) {
-        var registrant = elem.get("registrant") != null ? elem.get("registrant").getAsString() : null;
-        RegisterType type;
-        JsonElement typeElem;
-        if ((typeElem = elem.get("type")) != null && typeElem.isJsonPrimitive() && typeElem.getAsJsonPrimitive().isString()) {
-            String asString = typeElem.getAsString();
-            if (asString.equals("registration")) {
-                type = RegisterType.REGISTRATION;
-            } else if (asString.equals("site-register")) {
-                type = RegisterType.SITE_REGISTER;
-            } else {
-                LOGGER.error("Invalid element type: {}", typeElem.getAsString());
-                return;
-            }
-        } else {
-            type = RegisterType.REGISTRATION;
-        }
-
-        if (type == RegisterType.REGISTRATION) {
-            addRegistration(elem, registrant);
-        } else {
-            addSiteRegister(elem);
-        }
-    }
-
-    private enum RegisterType {
-        SITE_REGISTER, REGISTRATION
-    }
-
-    private static void addSiteRegister(JsonObject elem) {
-        if (!elem.has("register") || !elem.get("register").isJsonPrimitive() || !elem.get("register").getAsJsonPrimitive().isString()) {
-            return;
-        }
-        var registerUrl = elem.get("register").getAsString();
-        try {
-            setupSiteRegistration(registerUrl);
-        } catch (Exception e) {
-            LOGGER.error("Error when loading site register: {}", registerUrl);
-        }
-    }
-
-    private static void addRegistration(JsonObject elem, String registrant) {
-        @SuppressWarnings("all") //no
-        var dev = elem.get("dev") != null ? elem.get("dev").getAsBoolean() : false;
-        var site = elem.get("site").getAsString();
-        if (dev && !IS_DEV_PREVIEW) {
-            return;
-        }
-        for (JsonElement registration : elem.get("registrations").getAsJsonArray()) {
-            var a = registration.getAsJsonObject().keySet();
-            var d = registration.getAsJsonObject();
-            for (String string : a) {
-                var registrationType = d.get(string).getAsString();
-                SITE_REGISTRATIONS.add(new SiteRegistration(registrant, string, registrationType, site));
-            }
-        }
-    }
-
     public static ResourceLocation id(String id) {
         return new ResourceLocation(MOD_ID, id);
     }
-
-    private static class ProtectedArrayList<T> extends ArrayList<T> {
-        private final transient StackWalker stackWalker = StackWalker.getInstance(EnumSet.of(StackWalker.Option.RETAIN_CLASS_REFERENCE));
-        private boolean frozen = false;
-
-        private void freeze() {
-            frozen = true;
-        }
-
-        private void freezeCheck() {
-            if (frozen) throw new IllegalStateException("Already frozen!");
-        }
-
-        @Override
-        public boolean add(T t) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.add(t);
-        }
-
-        @Override
-        public boolean addAll(Collection<? extends T> c) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.addAll(c);
-        }
-
-        @Override
-        public void add(int index, T element) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            super.add(index, element);
-        }
-
-        @Override
-        protected void removeRange(int fromIndex, int toIndex) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            super.removeRange(fromIndex, toIndex);
-        }
-
-        @Override
-        public boolean remove(Object o) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.remove(o);
-        }
-
-        @Override
-        public boolean removeAll(Collection<?> c) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.removeAll(c);
-        }
-
-        @Override
-        public boolean removeIf(Predicate<? super T> filter) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.removeIf(filter);
-        }
-
-        @Override
-        public T remove(int index) {
-            freezeCheck();
-            if (stackWalker.getCallerClass() != Devices.class) {
-                throw new IllegalCallerException("Should be called from Devices Mod main class.");
-            }
-            return super.remove(index);
-        }
-    }
-
-    @SuppressWarnings("UnusedReturnValue")
-    private static class SiteRegisterStack extends Stack<Object> {
-        public Object push() {
-            return super.push(new Object());
-        }
-
-        @Override
-        public synchronized Object pop() {
-            Object pop = super.pop();
-            if (isEmpty()) {
-                ((ProtectedArrayList<SiteRegistration>) SITE_REGISTRATIONS).freeze();
-            }
-            return pop;
-        }
-    }
-
-
 }

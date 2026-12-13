@@ -1,10 +1,10 @@
 # Mods.toml for the devices mod by ultreon (originally created my MrCrayfish)
-# Copyright (c) 2022 - Ultreon Team, GPLv3 License. See the license at https://www.gnu.org/licenses/gpl-3.0-standalone.html
+# Copyright (c) 2022 - Omnixerio Studios, GPLv3 License. See the license at https://www.gnu.org/licenses/gpl-3.0-standalone.html
 
 modLoader = "javafml"
 loaderVersion = "*"
 license = "GPL-3.0"
-#issueTrackerURL = "https://github.com/Ultreon/devices-mod/issues"
+#issueTrackerURL = "https://github.com/omnixerio/devices-mod/issues"
 
 # The main mod, and all sub-mods.
 [[mods]]

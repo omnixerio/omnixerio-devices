@@ -1,7 +1,7 @@
 //file:noinspection GrDeprecatedAPIUsage
 //file:noinspection GroovyAssignabilityCheck
 plugins {
-    id "com.github.johnrengelman.shadow" version "7.1.2"
+    id 'com.gradleup.shadow' version '9.4.3'
 }
 
 version rootProject.version
@@ -39,23 +39,6 @@ dependencies {
 
     common(project(path: ":common", configuration: "namedElements")) { transitive false }
     shadowCommon(project(path: ":common", configuration: "transformProductionForge")) { transitive = false }
-
-    modImplementation "com.github.Ultreon.advanced-debug:advanced-debug-forge:$advanced_debug_version", {
-        transitive = false
-    }
-    modImplementation "com.github.Ultreon.ultreonlib:ultreon-lib-forge:$ultreonlib_version"
-    forgeRuntimeLibrary "com.github.Ultreon.ultreonlib:ultreon-lib-forge:$ultreonlib_version"
-    forgeRuntimeLibrary "io.github.spair:imgui-java-binding:1.86.10" // FIXME make dep an api(...) in advanced debug.
-    forgeRuntimeLibrary "io.github.spair:imgui-java-lwjgl3:1.86.10" // FIXME make dep an api(...) in advanced debug.
-    implementation "io.github.spair:imgui-java-lwjgl3:1.86.10" // FIXME make dep an api(...) in advanced debug.
-    minecraftNatives "io.github.spair:imgui-java-natives-linux:1.86.10" // FIXME make dep an api(...) in advanced debug.
-    minecraftNatives "io.github.spair:imgui-java-natives-macos:1.86.10" // FIXME make dep an api(...) in advanced debug.
-    minecraftNatives "io.github.spair:imgui-java-natives-windows:1.86.10" // FIXME make dep an api(...) in advanced debug.
-
-//    forgeRuntimeLibrary "com.ultreon:ultranlang:0.1.0+6"
-//    forgeRuntimeLibrary "com.jab125:apoint:1.0.0"
-
-//    implementation include("com.ultreon:ultranlang:0.1.0+6")
 }
 
 processResources {
@@ -81,12 +64,6 @@ shadowJar {
 
     configurations = [project.configurations.shadowCommon]
     archiveClassifier = "dev-shadow"
-
-//    relocate 'org.jetbrains.kotlin', "com.ultreon.devices.shadow.org.jetbrains.kotlin"
-//    relocate 'org.jetbrains.kotlinx', "com.ultreon.devices.shadow.org.jetbrains.kotlinx"
-//
-//    relocate 'kotlin', "com.ultreon.devices.shadow.kotlin"
-//    relocate 'kotlinx', "com.ultreon.devices.shadow.kotlinx"
 }
 
 remapJar {
@@ -117,16 +94,6 @@ publishing {
         register('mavenForge', MavenPublication) {
             artifactId base.archivesName.get()
             from components.java
-        }
-    }
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/Ultreon/devices-mod")
-            credentials {
-                username = project.findProperty("gpr.user") ?: System.getenv("USERNAME")
-                password = project.findProperty("gpr.key") ?: System.getenv("TOKEN")
-            }
         }
     }
 }

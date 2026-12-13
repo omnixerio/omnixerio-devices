@@ -1,7 +1,7 @@
 plugins {
-    id "architectury-plugin" version "3.4-SNAPSHOT"
-    id "dev.architectury.loom" version "1.4-SNAPSHOT" apply false
-    id "org.jetbrains.kotlin.jvm" version "1.7.10"
+    id "architectury-plugin" version "3.5-SNAPSHOT"
+    id "dev.architectury.loom" version "1.17-SNAPSHOT" apply false
+    id 'com.gradleup.shadow' version '9.4.3' apply false
 }
 repositories {
     gradlePluginPortal()
@@ -87,7 +87,6 @@ subprojects {
             parchment("org.parchmentmc.data:parchment-1.20.1:2023.09.03@zip")
         }
 
-//        layered
         // The following line declares the yarn mappings you may select this one as well.
         // mappings "net.fabricmc:yarn:@YARN_MAPPINGS@:v2"
     }
@@ -98,7 +97,10 @@ allprojects {
     apply plugin: "architectury-plugin"
     apply plugin: "maven-publish"
 
-    archivesBaseName = rootProject.archives_base_name
+    base {
+        archivesName = rootProject.archives_base_name
+    }
+
     version = rootProject.version
     group = rootProject.maven_group
 
@@ -109,7 +111,6 @@ allprojects {
         // See https://docs.gradle.org/current/userguide/declaring_repositories.html
         // for more information about repositories.
         maven { url "https://maven.parchmentmc.org" }
-        maven { url "https://maven.jab125.dev" }
         flatDir { dir "$rootProject.projectDir/libs/" }
     }
 
@@ -123,8 +124,35 @@ allprojects {
     }
 
     gradle.projectsEvaluated {
-        tasks.withType(JavaCompile) {
-            options.compilerArgs << "-Xmaxerrs" << "9999"
+        tasks.withType(JavaCompile).tap {
+            configureEach {
+                options.compilerArgs << "-Xmaxerrs" << "9999"
+            }
+        }
+    }
+
+
+    publishing {
+        repositories {
+            mavenLocal()
+
+            maven {
+                name = "UltreonMavenReleases"
+                url = uri("https://maven.ultreon.dev/releases")
+                credentials {
+                    username = (findProperty("ultreonmvn.name")).toString()
+                    password = (findProperty("ultreonmvn.secret")).toString()
+                }
+            }
+
+            maven {
+                name = "UltreonMavenSnapshots"
+                url = uri("https://maven.ultreon.dev/snapshots")
+                credentials {
+                    username = (findProperty("ultreonmvn.name")).toString()
+                    password = (findProperty("ultreonmvn.secret")).toString()
+                }
+            }
         }
     }
 }
