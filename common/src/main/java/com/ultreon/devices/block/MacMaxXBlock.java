@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * @author Qboi123
+ * @author QboiDev
  */
 @SuppressWarnings("deprecation")
 public class MacMaxXBlock extends ComputerBlock {

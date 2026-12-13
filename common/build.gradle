@@ -1,22 +1,19 @@
-//file:noinspection GradlePackageUpdate
 architectury {
-    common platforms.split(",")
+    common enabled_platforms.split(',')
 }
 
 loom {
     accessWidenerPath = file "src/main/resources/devices.accesswidener"
 }
 
-repositories {
-    maven { url = "https://cursemaven.com" }
-}
-
 dependencies {
-    // We depend on fabric loader here to use the fabric @Environment annotations and get the mixin dependencies
-    // Do NOT use other classes from fabric loader
+    // We depend on Fabric Loader here to use the Fabric @Environment annotations,
+    // which get remapped to the correct annotations on each platform.
+    // Do NOT use other classes from Fabric Loader.
     modImplementation "net.fabricmc:fabric-loader:$fabric_loader_version"
+
     // Remove the next line if you don't want to depend on the API
-    modApi "dev.architectury:architectury:$architectury_version"
+    modApi "dev.architectury:architectury:$architectury_api_version"
 
     modCompileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-common:8.0.0"
     modCompileOnly 'com.electronwill.night-config:core:3.6.3'
@@ -35,12 +32,3 @@ sourceSets {
     }
 }
 
-
-publishing {
-    publications {
-        register('mavenCommon', MavenPublication) {
-            artifactId base.archivesName.get()
-            from components.java
-        }
-    }
-}

@@ -66,7 +66,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Laptop GUI class.
  *
- * @author MrCrayfish, Qboi123
+ * @author MrCrayfish, QboiDev
  */
 public class Laptop extends Screen implements System {
     public static final int ID = 1;

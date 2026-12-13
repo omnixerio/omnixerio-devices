@@ -3,12 +3,12 @@
   "id": "devices",
   "version": "${version}",
   "name": "Devices Mod",
-  "description": "${description}",
+  "description": "Adds working electronic devices into Minecraft!\nCurseForge: https://curseforge.com/minecraft/mc-mods/devices-mod\nModrinth: https://modrinth.com/mod/devices-mod\nSource Code: https://github.com/omnixerio/devices-mod\n\nOriginal mod made by MrCrayfish called \\\\\"MrCrayfish's Device Mod\\\\\".\nAvailable at: https://mrcrayfish.com/mods/cdm\nSource Code: https://github.com/MrCrayfish/MrCrayfishDeviceMod",
   "authors": [
     "Omnixerio Studios"
   ],
   "contributors": [
-    "Qboi123",
+    "QboiDev",
     "Jab125",
     "MrCrayfish",
     "MinecraftDoodler",
@@ -41,15 +41,15 @@
     "fabric-datagen": ["com.ultreon.devices.datagen.DevicesDataGenerator"]
   },
   "mixins": [
-    "devices.mixins.json",
-    "devices-common.mixins.json"
+    "devices.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=${loaderVersion}",
+    "fabricloader": ">=0.15.3",
     "minecraft": [">=1.20 <=1.20.1"],
     "architectury": ">=9.1 <10",
     "forgeconfigapiport": ">=8.0 <9.0"
   },
+  "accessWidener": "devices.accesswidener",
   "custom": {
     "modmenu": {
       "links": {

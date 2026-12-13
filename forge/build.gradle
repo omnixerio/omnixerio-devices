@@ -1,13 +1,16 @@
-//file:noinspection GrDeprecatedAPIUsage
-//file:noinspection GroovyAssignabilityCheck
 plugins {
-    id 'com.gradleup.shadow' version '9.4.3'
+    id 'com.gradleup.shadow'
 }
 
-version rootProject.version
+loom {
+    accessWidenerPath = project(":common").loom.accessWidenerPath
 
-base {
-    archivesName = rootProject.archives_base_name + "-forge"
+    forge {
+        mixinConfig "devices.mixins.json"
+
+        convertAccessWideners = true
+        extraAccessWideners.add loom.accessWidenerPath.get().asFile.name
+    }
 }
 
 architectury {
@@ -15,85 +18,46 @@ architectury {
     forge()
 }
 
-loom {
-    accessWidenerPath = project(":common").loom.accessWidenerPath
-
-    forge {
-        convertAccessWideners = true
-        extraAccessWideners.add loom.accessWidenerPath.get().asFile.name
-    }
-}
-
 configurations {
-    common
-    shadowCommon // Don't use shadow from the shadow plugin because we don't want IDEA to index this.
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
     developmentForge.extendsFrom common
+
+    // Files in this configuration will be bundled into your mod using the Shadow plugin.
+    // Don't use the `shadow` configuration from the plugin itself as it's meant for excluding files.
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
 }
 
 dependencies {
-    forge "net.minecraftforge:forge:$minecraft_version-$forge_version"
-    // Remove the next line if you don't want to depend on the API
-    modApi "dev.architectury:architectury-forge:$architectury_version"
+    forge "net.minecraftforge:forge:$forge_version"
 
-    common(project(path: ":common", configuration: "namedElements")) { transitive false }
-    shadowCommon(project(path: ":common", configuration: "transformProductionForge")) { transitive = false }
+    // Architectury API. This is optional, and you can comment it out if you don't need it.
+    modImplementation "dev.architectury:architectury-forge:$architectury_api_version"
+
+    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    shadowBundle project(path: ':common', configuration: 'transformProductionForge')
 }
 
 processResources {
-    inputs.property "version", rootProject.getIngameVersion()
-    inputs.property "description", rootProject.getModDescription()
-    System.out.println(inputs.getProperties())
+    inputs.property 'version', project.version
 
-    filesMatching("META-INF/mods.toml") {
-        HashMap<String, ?> p = new HashMap<>()
-        p.put("version", rootProject.getIngameVersion())
-        p.put("description", rootProject.getModDescription())
-        //noinspection GroovyAssignabilityCheck
-        p.put("loaderVersion", rootProject.forge_version.split("\\.")[0])
-        p.put("forgeVersion", rootProject.forge_version)
-        p.put("minecraftVersion", rootProject.architectury.minecraft)
-        expand(p)
+    filesMatching('META-INF/mods.toml') {
+        expand version: inputs.properties.version
     }
 }
 
 shadowJar {
-    exclude "fabric.mod.json"
-    exclude "architectury.common.json"
-
-    configurations = [project.configurations.shadowCommon]
-    archiveClassifier = "dev-shadow"
+    configurations = [project.configurations.shadowBundle]
+    archiveClassifier = 'dev-shadow'
 }
 
 remapJar {
-    input.set shadowJar.archiveFile
-    dependsOn shadowJar
-    archiveClassifier = null
-}
-
-jar {
-    archiveClassifier = "dev"
-}
-
-sourcesJar {
-    def commonSources = project(":common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
-}
-
-components.java {
-    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
-        skip()
-    }
-}
-
-
-publishing {
-    publications {
-        register('mavenForge', MavenPublication) {
-            artifactId base.archivesName.get()
-            from components.java
-        }
-    }
+    inputFile.set shadowJar.archiveFile
 }
