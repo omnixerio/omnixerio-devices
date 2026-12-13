@@ -30,7 +30,7 @@ public class PaperModel extends Model {
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = new MeshDefinition();
         PartDefinition partdefinition = meshdefinition.getRoot();
-        partdefinition.addOrReplaceChild("main", CubeListBuilder.create().texOffs(0, 0).addBox(0, 0, 0, 16, 16, 1), PartPose.offset(0f, 0f, 0f));
+        partdefinition.addOrReplaceChild("main", CubeListBuilder.create().texOffs(0, 0).addBox(0, 0, 0, 22, 30, 1), PartPose.offset(0f, 0f, 0f));
         return LayerDefinition.create(meshdefinition, 256, 256);
     }
 
@@ -39,8 +39,8 @@ public class PaperModel extends Model {
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int i, int j, int k) {
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
         RenderSystem.setShaderTexture(0, TEXTURE);
-        this.root.render(poseStack, vertexConsumer, i, j, k);
+        this.root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
     }
 }

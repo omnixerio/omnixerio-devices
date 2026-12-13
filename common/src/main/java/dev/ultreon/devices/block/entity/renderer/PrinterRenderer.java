@@ -121,7 +121,7 @@ public final class PrinterRenderer implements BlockEntityRenderer<PrinterBlockEn
 
     private static void drawBuffer(@NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int packedOverlay, int packedLight, PaperModel paperModel) {
         VertexConsumer buffer = bufferSource.getBuffer(paperModel.renderType(PaperModel.TEXTURE));
-        paperModel.renderToBuffer(pose, buffer, 0xffffffff, packedOverlay, packedLight);
+        paperModel.renderToBuffer(pose, buffer, packedLight, packedOverlay, 0xffffffff);
     }
 
     private static void renderDisplay(PrinterBlockEntity blockEntity, @NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, BlockState state) {

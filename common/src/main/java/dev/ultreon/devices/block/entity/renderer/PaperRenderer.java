@@ -165,8 +165,12 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperBlockEntity
                     //region <RenderPrint()>
                     pose.pushPose();
                     {
+                        pose.pushPose();
+                        pose.scale(32768f, 32768f, 32768f);
+                        pose.scale(30 / 41f, 22 / 41f, 0.1f);
                         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entitySolid(PaperModel.TEXTURE));
-                        paperModel.renderToBuffer(pose, buffer, 0xffffffff, packedOverlay, packedLight);
+                        paperModel.renderToBuffer(pose, buffer, packedLight, packedOverlay, 0xffffffff);
+                        pose.popPose();
 
                         IPrint.Renderer renderer = PrintingManager.getRenderer(print);
                         renderer.render(pose, data, packedLight, packedOverlay, blockEntity.getBlockState().getValue(PaperBlock.FACING));
