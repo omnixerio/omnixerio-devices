@@ -32,36 +32,4 @@ jobs:
         if: ${{ runner.os != 'Windows' }}
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build # mergeJars
-        env:
-          GITHUB_BUILD_NUMBER: ${{ github.run_number }}
-      - name: capture fabric's build artifacts
-        if: ${{ runner.os == 'Linux' && matrix.java == '21' }} # Only upload artifacts built from latest java on one OS
-        uses: actions/upload-artifact@v2
-        with:
-          name: Fabric
-          path: fabric/build/libs/
-      - name: capture the common build artifacts
-        if: ${{ runner.os == 'Linux' && matrix.java == '21' }} # Only upload artifacts built from latest java on one OS
-        uses: actions/upload-artifact@v2
-        with:
-          name: Common
-          path: common/build/libs/
-      - name: capture the merged build artifacts
-        if: ${{ runner.os == 'Linux' && matrix.java == '21' }} # Only upload artifacts built from latest java on one OS
-        uses: actions/upload-artifact@v2
-        with:
-          name: Merged
-          path: build/libs/merged
-      - name: capture forge's build artifacts
-        if: ${{ runner.os == 'Linux' && matrix.java == '21' }} # Only upload artifacts built from latest java on one OS
-        uses: actions/upload-artifact@v2
-        with:
-          name: Forge
-          path: forge/build/libs/
-      - name: Update Storer
-        run: java -jar updater/updater.jar
-        env:
-          STORER_TYPE: build
-          JAB125_COM_API_KEY: ${{ secrets.JAB125_COM_API_KEY }}
-          GITHUB_BUILD_NUMBER: ${{ github.run_number }}
+        run: ./gradlew build check # mergeJars
