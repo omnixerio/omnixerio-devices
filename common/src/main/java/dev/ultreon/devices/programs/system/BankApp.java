@@ -15,10 +15,11 @@ import dev.ultreon.devices.api.utils.BankUtil;
 import dev.ultreon.devices.api.utils.RenderUtil;
 import dev.ultreon.devices.programs.system.task.TaskDeposit;
 import dev.ultreon.devices.programs.system.task.TaskWithdraw;
+import dev.ultreon.devices.util.GLHelper;
 import dev.ultreon.devices.util.InventoryUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +31,7 @@ import net.minecraft.world.item.Items;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.awt.*;
 
@@ -89,37 +91,32 @@ public class BankApp extends Application {//The bank is not a system application
             assert Minecraft.getInstance().level != null;
             // TODO: get villager to render without instant game crash
             graphics.pose().pushPose();
-            {
+            try {
                 RenderSystem.enableDepthTest();
-                graphics.pose().translate(x + 25, y + 33, 15);
-                graphics.pose().scale((float) -2.5, (float) -2.5, (float) -2.5);
-                // Todo: do rotations
-                graphics.pose().mulPose(new Quaternionf(1, 0, 0, -mouseX+mouseY));
-                graphics.pose().mulPose(new Quaternionf(0, 0, 1, mouseX+mouseY));
-                graphics.pose().mulPose(new Quaternionf(0, 1, 0, -mouseX+mouseY));
-                float scaleX = (mouseX - x - 25) / (float) width;
-                float scaleY = (mouseY - y - 20) / (float) height;
 
                 var villager = EntityType.VILLAGER.create(Minecraft.getInstance().level);
                 if (villager == null) {
                     OmnixerioDevicesMod.LOGGER.error("Could not create villager");
-                    return;
+                } else {
+                    villager.setVillagerData(new VillagerData(VillagerType.PLAINS, VillagerProfession.NITWIT, 1));
+                    villager.getVillagerData().setProfession(VillagerProfession.NITWIT);
+                    villager.setYRot(90);
+                    villager.setYBodyRot(145);
+                    villager.setYHeadRot(145);
+
+                    GLHelper.pushScissor(x + 1, y + 10, 44, 90);
+                    try {
+                        InventoryScreen.renderEntityInInventory(graphics, x + 23, y + 45, 30,
+                                new Vector3f(0.0F, villager.getBbHeight() / 2.0F, 0.0F),
+                                new Quaternionf().rotateZ((float) Math.toRadians(180)), null, villager);
+                    } finally {
+                        GLHelper.popScissor();
+                    }
                 }
-                villager.setVillagerData(new VillagerData(VillagerType.PLAINS, VillagerProfession.NITWIT, 1));
-                villager.getVillagerData().setProfession(VillagerProfession.NITWIT);
-                graphics.pose().pushPose();
-                graphics.pose().scale(scaleX, scaleY, 1F);
-
-                EntityRenderDispatcher entityrenderdispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-                entityrenderdispatcher.setRenderShadow(false);
-                RenderSystem.runAsFancy(() -> entityrenderdispatcher.render(villager, 0.0, 0.0, 0.0, 0.0F, 1.0F, graphics.pose(), graphics.bufferSource(), 15728880));
-
-                graphics.pose().popPose();
-
-
+            } finally {
                 RenderSystem.disableDepthTest();
+                graphics.pose().popPose();
             }
-            graphics.pose().popPose();
 
             RenderSystem.setShaderTexture(0, BANK_ASSETS);
             RenderUtil.drawRectWithTexture(BANK_ASSETS, graphics, x + 46, y + 19, 0, 0, 146, 52, 146, 52);
@@ -130,6 +127,8 @@ public class BankApp extends Application {//The bank is not a system application
 
         assert Minecraft.getInstance().level == null || Minecraft.getInstance().player != null;
         textWelcome = new Text(ChatFormatting.BLACK + "Hello " + Minecraft.getInstance().player.getGameProfile().getName() + ", welcome to The Emerald Bank! How can I help you?", 62, 25, 125);
+        textWelcome.setTextColor(new Color(0, 0, 0, 255));
+        textWelcome.setShadow(false);
         layoutStart.addComponent(textWelcome);
 
         btnDepositWithdraw = new Button(54, 74, "View Account");
@@ -163,7 +162,12 @@ public class BankApp extends Application {//The bank is not a system application
             graphics.fill(x + 62, y + 103, x + 115, y + 138, Color.BLACK.getRGB());
             graphics.fill(x + 63, y + 104, x + 114, y + 113, Color.DARK_GRAY.getRGB());
             graphics.fill(x + 63, y + 114, x + 114, y + 137, Color.GRAY.getRGB());
-            RenderUtil.renderItem(graphics, x + 65, y + 118, EMERALD, false);
+            graphics.pose().pushPose();
+            try {
+                RenderUtil.renderItem(graphics, x + 65, y + 118, EMERALD, false);
+            } finally {
+                graphics.pose().popPose();
+            }
         });
 
         labelBalance = new Label("Balance", 60, 5);

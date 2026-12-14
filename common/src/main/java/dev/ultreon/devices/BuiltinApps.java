@@ -22,12 +22,12 @@ public class BuiltinApps {
         ApplicationManager.registerApplication(OmnixerioDevicesMod.id("pixel_painter"), () -> PixelPainterApp::new, false);
         ApplicationManager.registerApplication(OmnixerioDevicesMod.id("ender_mail"), () -> EmailApp::new, false);
         ApplicationManager.registerApplication(OmnixerioDevicesMod.id("app_store"), () -> AppStore::new, true);
+        ApplicationManager.registerApplication(OmnixerioDevicesMod.id("bank"), () -> BankApp::new, false);
+        ApplicationManager.registerApplication(OmnixerioDevicesMod.id("mine_bay"), () -> MineBayApp::new, false);
+        ApplicationManager.registerApplication(OmnixerioDevicesMod.id("snake"), () -> SnakeApp::new, false);
 
         if (Platform.isDevelopmentEnvironment() || OmnixerioDevicesMod.EARLY_CONFIG.enableBetaApps) {
-            ApplicationManager.registerApplication(OmnixerioDevicesMod.id("bank"), () -> BankApp::new, false);
             ApplicationManager.registerApplication(OmnixerioDevicesMod.id("boat_racers"), () -> BoatRacersApp::new, false);
-            ApplicationManager.registerApplication(OmnixerioDevicesMod.id("mine_bay"), () -> MineBayApp::new, false);
-            ApplicationManager.registerApplication(OmnixerioDevicesMod.id("snake"), () -> SnakeApp::new, false);
             ApplicationManager.registerApplication(OmnixerioDevicesMod.id("themes"), () -> ThemesApp::new, false);
         }
     }
