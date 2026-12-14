@@ -18,11 +18,15 @@ public class GLHelper {
     private static final Stack<FramebufferScissor> framebufferScissorHeights = new Stack<>();
 
     public static void pushFramebufferScissor(int framebufferHeight) {
-        pushFramebufferScissor(framebufferHeight, 0, 0);
+        pushFramebufferScissor(framebufferHeight, 0, 0, 1);
     }
 
     public static void pushFramebufferScissor(int framebufferHeight, int originX, int originY) {
-        framebufferScissorHeights.push(new FramebufferScissor(framebufferHeight, originX, originY));
+        pushFramebufferScissor(framebufferHeight, originX, originY, 1);
+    }
+
+    public static void pushFramebufferScissor(int framebufferHeight, int originX, int originY, double scale) {
+        framebufferScissorHeights.push(new FramebufferScissor(framebufferHeight, originX, originY, scale));
     }
 
     public static void popFramebufferScissor() {
@@ -70,7 +74,9 @@ public class GLHelper {
         int height = Math.max(0, scissor.height);
         if (!framebufferScissorHeights.isEmpty()) {
             FramebufferScissor framebufferScissor = framebufferScissorHeights.peek();
-            GlStateManager._scissorBox(scissor.x - framebufferScissor.originX, framebufferScissor.height - (scissor.y - framebufferScissor.originY) - scissor.height, width, height);
+            int x = (int) ((scissor.x - framebufferScissor.originX) * framebufferScissor.scale);
+            int y = framebufferScissor.height - (int) ((scissor.y - framebufferScissor.originY + scissor.height) * framebufferScissor.scale);
+            GlStateManager._scissorBox(x, y, (int) (width * framebufferScissor.scale), (int) (height * framebufferScissor.scale));
             return;
         }
 
@@ -84,7 +90,7 @@ public class GLHelper {
         return scissorStack.isEmpty();
     }
 
-    private record FramebufferScissor(int height, int originX, int originY) {
+    private record FramebufferScissor(int height, int originX, int originY, double scale) {
     }
 
     /**

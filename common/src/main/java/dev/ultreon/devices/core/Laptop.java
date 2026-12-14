@@ -547,10 +547,10 @@ public class Laptop extends Screen implements System {
             try {
                 fbo.begin();
                 framebufferStarted = true;
-                RenderSystem.viewport(0, 0, screenWidth, screenHeight);
+                RenderSystem.viewport(0, 0, curContentWidth, curContentHeight);
                 projectionChanged = true;
                 RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(screenX, screenX + screenWidth, screenY + screenHeight, screenY, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
-                GLHelper.pushFramebufferScissor(screenHeight, screenX, screenY);
+                GLHelper.pushFramebufferScissor(curContentHeight, screenX, screenY, curContentWidth / (double) screenWidth);
                 framebufferScissorStarted = true;
                 GL11.glClearColor(0, 0, 0, 1);
                 GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
@@ -626,7 +626,7 @@ public class Laptop extends Screen implements System {
 
             ResourceLocation id = fbo.getId();
             graphics.pose().pushPose();
-            graphics.blit(id, screenX, screenY, screenWidth, screenHeight, 0, screenHeight, screenWidth, -screenHeight, screenWidth, screenHeight);
+            graphics.blit(id, screenX, screenY, screenWidth, screenHeight, 0, curContentHeight, curContentWidth, -curContentHeight, curContentWidth, curContentHeight);
             graphics.pose().popPose();
         }
         graphics.pose().popPose();
@@ -652,8 +652,12 @@ public class Laptop extends Screen implements System {
     }
 
     private void updateFramebuffer() {
-        int framebufferWidth = getScreenWidth();
-        int framebufferHeight = getScreenHeight();
+        double framebufferScale = Minecraft.getInstance().getWindow().getGuiScale();
+        if (framebufferScale == 0) {
+            framebufferScale = 1;
+        }
+        int framebufferWidth = (int) Math.round(getScreenWidth() * framebufferScale);
+        int framebufferHeight = (int) Math.round(getScreenHeight() * framebufferScale);
         boolean refreshFramebuffer = framebufferWidth != curContentWidth || framebufferHeight != curContentHeight;
         if (!refreshFramebuffer)
             return;

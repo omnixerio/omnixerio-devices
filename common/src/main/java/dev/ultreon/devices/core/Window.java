@@ -114,10 +114,10 @@ public class Window<T extends Wrappable> {
             try {
                 fbo.begin();
                 framebufferStarted = true;
-                RenderSystem.viewport(0, 0, width, height);
+                RenderSystem.viewport(0, 0, curContentWidth, curContentHeight);
                 projectionChanged = true;
                 RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, width, height, 0, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
-                GLHelper.pushFramebufferScissor(height);
+                GLHelper.pushFramebufferScissor(curContentHeight, 0, 0, curContentWidth / (double) width);
                 framebufferScissorStarted = true;
                 GL11.glClearColor(0, 0, 0, 1);
                 GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
@@ -150,7 +150,7 @@ public class Window<T extends Wrappable> {
 
             ResourceLocation id = fbo.getId();
             graphics.pose().pushPose();
-            graphics.blit(id, x + offsetX, y + offsetY, width, height, 0, height, width, -height, width, height);
+            graphics.blit(id, x + offsetX, y + offsetY, width, height, 0, curContentHeight, curContentWidth, -curContentHeight, curContentWidth, curContentHeight);
             graphics.pose().popPose();
 
             if (dialogWindow != null) {
@@ -212,18 +212,24 @@ public class Window<T extends Wrappable> {
     }
 
     private void updateFramebuffer() {
-        boolean refreshFramebuffer = width != curContentWidth || height != curContentHeight;
+        double framebufferScale = Minecraft.getInstance().getWindow().getGuiScale();
+        if (framebufferScale == 0) {
+            framebufferScale = 1;
+        }
+        int framebufferWidth = (int) Math.round(width * framebufferScale);
+        int framebufferHeight = (int) Math.round(height * framebufferScale);
+        boolean refreshFramebuffer = framebufferWidth != curContentWidth || framebufferHeight != curContentHeight;
         if (!refreshFramebuffer)
             return;
 
         if (fbo != null)
             fbo.close();
 
-        if (width > 0 && height > 0)
-            fbo = new Framebuffer("window/" + UUID.randomUUID().toString().replace("-", ""), width, height);
+        if (framebufferWidth > 0 && framebufferHeight > 0)
+            fbo = new Framebuffer("window/" + UUID.randomUUID().toString().replace("-", ""), framebufferWidth, framebufferHeight);
 
-        curContentWidth = width;
-        curContentHeight = height;
+        curContentWidth = framebufferWidth;
+        curContentHeight = framebufferHeight;
     }
 
     @Deprecated
