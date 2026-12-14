@@ -521,6 +521,8 @@ public class Laptop extends Screen implements System {
             insideContext = isMouseInside(mouseX, mouseY, context.xPosition, context.yPosition, context.xPosition + context.width, context.yPosition + context.height);
         }
 
+        GLHelper.popScissor();
+
         //****************//
         //     Window     //
         //****************//
@@ -585,7 +587,6 @@ public class Laptop extends Screen implements System {
         });
 
         super.render(graphics, mouseX, mouseY, frameTime);
-        GLHelper.popScissor();
 
         GLHelper.clearScissorStack();
     }
@@ -618,6 +619,11 @@ public class Laptop extends Screen implements System {
         if (this.videoInfo != null) {
             this.videoInfo.setResolution(newValue);
         }
+    }
+
+    @Override
+    public void onClose() {
+        super.onClose();
     }
 
     public void revalidate() {
@@ -749,6 +755,7 @@ public class Laptop extends Screen implements System {
     public boolean charTyped(char codePoint, int modifiers) {
         boolean override = super.charTyped(codePoint, modifiers);
         try {
+            if (windows.isEmpty()) return override;
             if (!override && windows.getFirst() != null)
                 windows.getFirst().handleCharTyped(codePoint, modifiers);
         } catch (Exception e) {
@@ -767,6 +774,7 @@ public class Laptop extends Screen implements System {
         final boolean override = super.keyPressed(keyCode, scanCode, modifiers);
 
         try {
+            if (windows.isEmpty()) return super.keyPressed(keyCode, scanCode, modifiers);
             if (!pressed.contains(keyCode) && !override && windows.getFirst() != null) {
                 windows.getFirst().handleKeyPressed(keyCode, scanCode, modifiers);
             }
@@ -789,6 +797,7 @@ public class Laptop extends Screen implements System {
         boolean b = super.keyReleased(keyCode, scanCode, modifiers);
 
         try {
+            if (windows.isEmpty()) return b;
             if (keyCode >= 32 && keyCode < 256 && windows.getFirst() != null) {
                 windows.getFirst().handleKeyReleased(keyCode, scanCode, modifiers);
                 return true;
@@ -856,6 +865,7 @@ public class Laptop extends Screen implements System {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
         if (deltaY != 0) {
+            if (windows.isEmpty()) return true;
             try {
                 if (windows.getFirst() != null) {
                     windows.getFirst().handleMouseScroll((int) mouseX, (int) mouseY, deltaY, deltaY >= 0);

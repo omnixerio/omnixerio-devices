@@ -38,6 +38,9 @@
     "main": [
       "dev.ultreon.devices.fabric.OmnixerioDevicesModFabric"
     ],
+    "client": [
+      "dev.ultreon.devices.fabric.client.OmnixerioDevicesModFabricClient"
+    ],
     "devices:application_registration": [
       "dev.ultreon.devices.fabric.BuiltinAppsRegistration"
     ],

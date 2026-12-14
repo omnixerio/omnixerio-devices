@@ -8,7 +8,6 @@ import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
 import dev.ultreon.devices.api.ApplicationManager;
 import dev.ultreon.devices.block.entity.model.PaperModel;
 import dev.ultreon.devices.block.entity.renderer.*;
-import dev.ultreon.devices.client.RenderRegistry;
 import dev.ultreon.devices.core.Laptop;
 import dev.ultreon.devices.debug.DebugFlags;
 import dev.ultreon.devices.debug.DebugUtils;
@@ -21,7 +20,6 @@ import dev.ultreon.devices.mixin.common.accessors.ItemPropertiesAccessor;
 import dev.ultreon.devices.object.AppInfo;
 import dev.ultreon.devices.programs.system.object.ColorSchemePresets;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
@@ -30,7 +28,6 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -51,6 +48,15 @@ public class ClientModEvents {
     private static final Marker SETUP = MarkerFactory.getMarker("SETUP");
     private static final Logger LOGGER = OmnixerioDevicesMod.LOGGER;
 
+    public static void clientInit() {
+        // Register other stuff.
+        registerRenderLayers();
+        registerLayerDefinitions();
+        if (Platform.isForgeLike()) { // Note: Forge requires the icon atlas to be generator beforehand.
+            generateIconAtlas();
+        }
+    }
+
     public static void clientSetup() {
         LOGGER.info("Doing some client setup.");
 
@@ -69,15 +75,6 @@ public class ClientModEvents {
             Laptop.addWallpaper(OmnixerioDevicesMod.id("textures/gui/laptop_wallpaper_8.png"));
             Laptop.addWallpaper(OmnixerioDevicesMod.id("textures/gui/laptop_wallpaper_9.png"));
             Laptop.addWallpaper(OmnixerioDevicesMod.id("textures/gui/laptop_wallpaper_10.png"));
-        }
-
-
-        // Register other stuff.
-        registerRenderLayers();
-        registerLayerDefinitions();
-
-        if (Platform.isForgeLike()) { // Note: Forge requires the icon atlas to be generator beforehand.
-            generateIconAtlas();
         }
 
         registerOSContent();
@@ -245,14 +242,6 @@ public class ClientModEvents {
 //    @ExpectPlatform
 //    private static void.json updateIcon(AppInfo info, int iconU, int iconV) {
 //        throw new AssertionError();
-////        ObfuscationReflectionHelper.setPrivateValue(AppInfo.class, info, iconU, "iconU");
-////        ObfuscationReflectionHelper.setPrivateValue(AppInfo.class, info, iconV, "iconV");
-//    }
-
-    public static void setRenderLayer(Block block, RenderType type) {
-        RenderRegistry.register(block, type
-        );
-    }
 
     public static void registerRenderers() {
         LOGGER.info("Registering renderers.");

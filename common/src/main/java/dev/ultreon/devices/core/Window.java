@@ -1,17 +1,22 @@
 package dev.ultreon.devices.core;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.ultreon.devices.OmnixerioDevicesMod;
 import dev.ultreon.devices.api.app.Application;
 import dev.ultreon.devices.api.app.Dialog;
+import dev.ultreon.devices.client.Framebuffer;
+import dev.ultreon.devices.client.OmnixerioDevicesClient;
 import dev.ultreon.devices.gui.GuiButtonClose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.opengl.GL11;
+
 import java.awt.*;
+import java.util.UUID;
 
 public class Window<T extends Wrappable> {
     public static final ResourceLocation WINDOW_GUI = OmnixerioDevicesMod.id("textures/gui/application.png");
@@ -27,6 +32,9 @@ public class Window<T extends Wrappable> {
     Window<Dialog> dialogWindow = null;
     Window<? extends Wrappable> parent = null;
     protected boolean removed;
+    private Framebuffer fbo;
+    private int curContentWidth = -1;
+    private int curContentHeight = -1;
 
     public Window(T wrappable, Laptop laptop) {
         this.content = wrappable;
@@ -85,6 +93,33 @@ public class Window<T extends Wrappable> {
             content.clearPendingLayout();
         }
 
+        updateFramebuffer();
+
+        if (fbo != null) {
+            graphics.flush();
+
+            fbo.begin();
+            graphics.pose().pushPose();
+            int viewX = GlStateManager.Viewport.x();
+            int viewY = GlStateManager.Viewport.y();
+            int viewWidth = GlStateManager.Viewport.width();
+            int viewHeight = GlStateManager.Viewport.height();
+            RenderSystem.viewport(width/2, height/2, width / 2, height / 2);
+            GL11.glClearColor(0, 0, 0, 1);
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
+            renderInternal(graphics, gui, mc, 0, 0, mouseX, mouseY, active, partialTicks);
+            fbo.end();
+            graphics.pose().popPose();
+            RenderSystem.viewport(viewX, viewY, viewWidth, viewHeight);
+
+            ResourceLocation id = fbo.getId();
+            graphics.pose().pushPose();
+            graphics.blit(id, x + offsetX, y + offsetY, width, height, 0, height, width, -height, width, height);
+            graphics.pose().popPose();
+        }
+    }
+
+    private void renderInternal(GuiGraphics graphics, Laptop gui, Minecraft mc, int x, int y, int mouseX, int mouseY, boolean active, float partialTicks) {
         graphics.pose().pushPose();
 
         Color color = new Color(Laptop.getSystem().getSettings().getColorScheme().getWindowBackgroundColor());
@@ -93,19 +128,21 @@ public class Window<T extends Wrappable> {
         RenderSystem.setShaderColor(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, 1);
 
         /* Corners */
-        graphics.blit(WINDOW_GUI,x + offsetX, y + offsetY, 0, 0, 1, 1);
-        graphics.blit(WINDOW_GUI,x + offsetX + width - 13, y + offsetY, 2, 0, 13, 13);
-        graphics.blit(WINDOW_GUI,x + offsetX + width - 1, y + offsetY + height - 1, 14, 14, 1, 1);
-        graphics.blit(WINDOW_GUI,x + offsetX, y + offsetY + height - 1, 0, 14, 1, 1);
+        int offsetX1 = 0;
+        int offsetY1 = 0;
+        graphics.blit(WINDOW_GUI, x + offsetX1, y + offsetY1, 0, 0, 1, 1);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + width - 13, y + offsetY1, 2, 0, 13, 13);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + width - 1, y + offsetY1 + height - 1, 14, 14, 1, 1);
+        graphics.blit(WINDOW_GUI, x + offsetX1, y + offsetY1 + height - 1, 0, 14, 1, 1);
 
         /* Edges */
-        graphics.blit(WINDOW_GUI,x + offsetX + 1, y + offsetY, width - 14, 13, 1, 0, 1, 13, 256, 256);
-        graphics.blit(WINDOW_GUI,x + offsetX + width - 1, y + offsetY + 13, 1, height - 14, 14, 13, 1, 1, 256, 256);
-        graphics.blit(WINDOW_GUI,x + offsetX + 1, y + offsetY + height - 1, width - 2, 1, 1, 14, 13, 1, 256, 256);
-        graphics.blit(WINDOW_GUI,x + offsetX, y + offsetY + 13, 1, height - 14, 0, 13, 1, 1, 256, 256);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + 1, y + offsetY1, width - 14, 13, 1, 0, 1, 13, 256, 256);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + width - 1, y + offsetY1 + 13, 1, height - 14, 14, 13, 1, 1, 256, 256);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + 1, y + offsetY1 + height - 1, width - 2, 1, 1, 14, 13, 1, 256, 256);
+        graphics.blit(WINDOW_GUI, x + offsetX1, y + offsetY1 + 13, 1, height - 14, 0, 13, 1, 1, 256, 256);
 
         /* Center */
-        graphics.blit(WINDOW_GUI, x + offsetX + 1, y + offsetY + 13, width - 2, height - 14, 1, 13, 13, 1, 256, 256);
+        graphics.blit(WINDOW_GUI, x + offsetX1 + 1, y + offsetY1 + 13, width - 2, height - 14, 1, 13, 13, 1, 256, 256);
 
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
 
@@ -113,24 +150,41 @@ public class Window<T extends Wrappable> {
         if (mc.font.width(windowTitle) > width - 2 - 13 - 3) { // window width, border, close button, padding, padding
             windowTitle = mc.font.plainSubstrByWidth(windowTitle, width - 2 - 13 - 3);
         }
-        graphics.drawString(mc.font, windowTitle, x + offsetX + 3, y + offsetY + 3, Color.WHITE.getRGB(), true);
+        graphics.drawString(mc.font, windowTitle, x + offsetX1 + 3, y + offsetY1 + 3, Color.WHITE.getRGB(), true);
 
         btnClose.renderWidget(graphics, mouseX, mouseY, partialTicks);
 
         RenderSystem.disableBlend();
 
         /* Render content */
-        content.render(graphics, gui, mc, x + offsetX + 1, y + offsetY + 13, mouseX, mouseY, active && dialogWindow == null, partialTicks);
+        content.render(graphics, gui, mc, x + offsetX1 + 1, y + offsetY1 + 13, mouseX, mouseY, active && dialogWindow == null, partialTicks);
 
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         graphics.pose().translate(0, 0, 200);
 
         if (dialogWindow != null) {
-            graphics.fill(x + offsetX, y + offsetY, x + offsetX + width, y + offsetY + height, COLOR_WINDOW_DARK);
+            graphics.fill(x + offsetX1, y + offsetY1, x + offsetX1 + width, y + offsetY1 + height, COLOR_WINDOW_DARK);
             dialogWindow.render(graphics, gui, mc, x, y, mouseX, mouseY, active, partialTicks);
         }
 
         graphics.pose().popPose();
+
+        graphics.flush();
+    }
+
+    private void updateFramebuffer() {
+        boolean refreshFramebuffer = width != curContentWidth || height != curContentHeight;
+        if (!refreshFramebuffer)
+            return;
+
+        if (fbo != null)
+            fbo.close();
+
+        if (width > 0 && height > 0)
+            fbo = new Framebuffer("window/" + UUID.randomUUID().toString().replace("-", ""), width, height);
+
+        curContentWidth = width;
+        curContentHeight = height;
     }
 
     @Deprecated
@@ -272,6 +326,13 @@ public class Window<T extends Wrappable> {
     }
 
     public final void close() {
+        fbo.close();
+        fbo = null;
+
+        if (dialogWindow != null) {
+            dialogWindow.close();
+        }
+
         this.removed = true;
         if (content instanceof Application) {
             laptop.closeApplication(((Application) content).getInfo());
@@ -279,6 +340,7 @@ public class Window<T extends Wrappable> {
         }
         if (parent != null) {
             parent.closeDialog();
+            parent.close();
         }
     }
 
