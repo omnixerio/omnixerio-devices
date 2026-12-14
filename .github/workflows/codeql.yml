@@ -13,10 +13,10 @@ name: "CodeQL"
 
 on:
   push:
-    branches: [ "1.19.3-development", "1.19-development", "1.18-development" ]
+    branches: [ "versions/1.21.1" ]
   pull_request:
     # The branches below must be a subset of the branches above
-    branches: [ "1.19.3-development" ]
+    branches: [ "versions/1.21.1" ]
   schedule:
     - cron: '34 6 * * 6'
 
