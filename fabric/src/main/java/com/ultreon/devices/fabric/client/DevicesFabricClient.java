@@ -6,6 +6,7 @@ import net.fabricmc.api.ClientModInitializer;
 public class DevicesFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        ClientModEvents.clientInit();
         ClientModEvents.clientSetup();
     }
 }

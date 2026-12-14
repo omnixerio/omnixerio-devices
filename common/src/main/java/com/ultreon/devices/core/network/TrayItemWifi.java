@@ -1,6 +1,5 @@
 package com.ultreon.devices.core.network;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.ultreon.devices.DeviceConfig;
 import com.ultreon.devices.Devices;
 import com.ultreon.devices.api.app.Icons;
@@ -8,7 +7,6 @@ import com.ultreon.devices.api.app.Layout;
 import com.ultreon.devices.api.app.component.Button;
 import com.ultreon.devices.api.app.component.ItemList;
 import com.ultreon.devices.api.app.renderer.ListItemRenderer;
-import com.ultreon.devices.api.task.Task;
 import com.ultreon.devices.api.task.TaskManager;
 import com.ultreon.devices.api.utils.RenderUtil;
 import com.ultreon.devices.block.entity.DeviceBlockEntity;
@@ -16,19 +14,16 @@ import com.ultreon.devices.block.entity.RouterBlockEntity;
 import com.ultreon.devices.core.Device;
 import com.ultreon.devices.core.Laptop;
 import com.ultreon.devices.core.network.task.TaskConnect;
-import com.ultreon.devices.core.network.task.TaskGetRouters;
 import com.ultreon.devices.core.network.task.TaskPing;
 import com.ultreon.devices.object.TrayItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.apache.commons.lang3.EnumUtils;
+import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -49,28 +44,7 @@ public class TrayItemWifi extends TrayItem {
         Layout layout = new Layout.Context(100, 100);
         layout.setBackground((graphics, mc, x, y, width, height, mouseX, mouseY, windowActive) -> graphics.fill(x, y, x + width, y + height, new Color(0.65f, 0.65f, 0.65f, 0.9f).getRGB()));
 
-        ItemList<Device> itemListRouters = new ItemList<>(5, 5, 90, 4);
-        itemListRouters.setItems(getRouters());
-        itemListRouters.setListItemRenderer(new ListItemRenderer<>(16) {
-            @Override
-            public void render(GuiGraphics graphics, Device device, Minecraft mc, int x, int y, int width, int height, boolean selected) {
-                graphics.fill(x, y, x + width, y + height, selected ? Color.DARK_GRAY.getRGB() : Color.GRAY.getRGB());
-                RenderUtil.drawStringClipped(graphics, device.getName(), x + 16, y + 4, 70, Color.WHITE.getRGB(), false);
-
-                if (device.getPos() == null) return;
-
-                BlockPos laptopPos = Laptop.getPos();
-                assert laptopPos != null;
-                double distance = Math.sqrt(device.getPos().distToCenterSqr(laptopPos.getX() + 0.5, laptopPos.getY() + 0.5, laptopPos.getZ() + 0.5));
-                if (distance > 20) {
-                    Icons.WIFI_LOW.draw(graphics, mc, x + 3, y + 3);
-                } else if (distance > 10) {
-                    Icons.WIFI_MED.draw(graphics, mc, x + 3, y + 3);
-                } else {
-                    Icons.WIFI_HIGH.draw(graphics, mc, x + 3, y + 3);
-                }
-            }
-        });
+        ItemList<Device> itemListRouters = createItemListRouters();
         itemListRouters.sortBy((o1, o2) -> {
             BlockPos laptopPos = Laptop.getPos();
             assert o1.getPos() != null;
@@ -102,24 +76,55 @@ public class TrayItemWifi extends TrayItem {
         return layout;
     }
 
-    private static List<Device> getRouters() {
-        Task task = new TaskGetRouters(Laptop.getPos());
-        CompoundTag[] result = new CompoundTag[1];
-        boolean[] complete = new boolean[]{false};
-        task.setCallback((compoundTag, success) -> {
-            result[0] = compoundTag;
-            complete[0] = true;
-        });
-        TaskManager.sendTask(task);
-        while (true) {
-            synchronized (complete) {
-                if (complete[0]) break;
+    private static @NotNull ItemList<Device> createItemListRouters() {
+        ItemList<Device> itemListRouters = new ItemList<>(5, 5, 90, 4);
+        itemListRouters.setItems(getRouters());
+        itemListRouters.setListItemRenderer(new ListItemRenderer<>(16) {
+            @Override
+            public void render(GuiGraphics graphics, Device device, Minecraft mc, int x, int y, int width, int height, boolean selected) {
+                graphics.fill(x, y, x + width, y + height, selected ? Color.DARK_GRAY.getRGB() : Color.GRAY.getRGB());
+                RenderUtil.drawStringClipped(graphics, device.getName(), x + 16, y + 4, 70, Color.WHITE.getRGB(), false);
+
+                if (device.getPos() == null) return;
+
+                BlockPos laptopPos = Laptop.getPos();
+                assert laptopPos != null;
+                double distance = Math.sqrt(device.getPos().distToCenterSqr(laptopPos.getX() + 0.5, laptopPos.getY() + 0.5, laptopPos.getZ() + 0.5));
+                if (distance > 20) {
+                    Icons.WIFI_LOW.draw(graphics, mc, x + 3, y + 3);
+                } else if (distance > 10) {
+                    Icons.WIFI_MED.draw(graphics, mc, x + 3, y + 3);
+                } else {
+                    Icons.WIFI_HIGH.draw(graphics, mc, x + 3, y + 3);
+                }
             }
+        });
+        return itemListRouters;
+    }
+
+    private static List<Device> getRouters() {
+        List<Device> routers = new ArrayList<>();
+
+        Level level = Minecraft.getInstance().level;
+        if (Laptop.isWorldLess()) {
+            return new ArrayList<>();
         }
-        ListTag routersList = result[0].getList("routers", 0);
-        ArrayList<Device> routers = new ArrayList<>();
-        for (Tag tag : routersList) {
-            routers.add(Device.fromTag((CompoundTag) tag));
+
+        BlockPos laptopPos = Laptop.getPos();
+        int range = DeviceConfig.SIGNAL_RANGE.get();
+
+        for (int y = -range; y < range + 1; y++) {
+            for (int z = -range; z < range + 1; z++) {
+                for (int x = -range; x < range + 1; x++) {
+                    assert laptopPos != null;
+                    BlockPos pos = new BlockPos(laptopPos.getX() + x, laptopPos.getY() + y, laptopPos.getZ() + z);
+                    assert level != null;
+                    BlockEntity tileEntity = level.getBlockEntity(pos);
+                    if (tileEntity instanceof RouterBlockEntity) {
+                        routers.add(new Device((DeviceBlockEntity) tileEntity));
+                    }
+                }
+            }
         }
         return routers;
     }

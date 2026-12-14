@@ -11,17 +11,14 @@ import com.ultreon.devices.debug.DumpType;
 import com.ultreon.devices.init.DeviceBlockEntities;
 import com.ultreon.devices.init.DeviceBlocks;
 import com.ultreon.devices.object.AppInfo;
-import com.ultreon.devices.programs.system.object.ColorSchemePresets;
 import dev.architectury.platform.Platform;
 import dev.architectury.registry.ReloadListenerRegistry;
 import dev.architectury.registry.client.level.entity.EntityModelLayerRegistry;
 import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
 import dev.architectury.registry.client.rendering.RenderTypeRegistry;
-import dev.architectury.registry.registries.RegistrarManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -46,6 +43,10 @@ public class ClientModEvents {
     private static final Marker SETUP = MarkerFactory.getMarker("SETUP");
     private static final Logger LOGGER = Devices.LOGGER;
 
+    public static void clientInit() {
+        registerLayerDefinitions();
+    }
+
     public static void clientSetup() {
         LOGGER.info("Doing some client setup.");
 
@@ -66,11 +67,7 @@ public class ClientModEvents {
             Laptop.addWallpaper(new ResourceLocation("devices:textures/gui/laptop_wallpaper_10.png"));
         }
 
-
-        // Register other stuff.
-        registerRenderLayers();
         registerRenderers();
-        registerLayerDefinitions();
         registerBlockRenderTypes();
 
         if (Platform.isForge()) { // Note: Forge requires the icon atlas to be generator beforehand.
@@ -93,34 +90,13 @@ public class ClientModEvents {
             LOGGER.debug("Reloading resources from the Device Mod.");
 
             return CompletableFuture.runAsync(() -> {
-                if (ApplicationManager.getAllApplications().size() > 0) {
+                if (!ApplicationManager.getAllApplications().isEmpty()) {
                     ApplicationManager.getAllApplications().forEach(AppInfo::reload);
                     generateIconAtlas(resourceManager); // FIXME: Broken resource reloading, can't find image resource while definitely exists.
                 }
 
             }, gameExecutor).thenCompose(preparationBarrier::wait);
         }
-    }
-
-    private static void registerRenderLayers() {
-        if (true) return;
-        DeviceBlocks.getAllLaptops().forEach(block -> {
-            LOGGER.debug(SETUP, "Setting render layer for laptop {}", RegistrarManager.getId(block, Registries.BLOCK));
-            RenderTypeRegistry.register(RenderType.cutout(), block);
-        });
-
-        DeviceBlocks.getAllPrinters().forEach(block -> {
-            LOGGER.debug(SETUP, "Setting render layer for printer {}", RegistrarManager.getId(block, Registries.BLOCK));
-            RenderTypeRegistry.register(RenderType.cutout(), block);
-        });
-
-        DeviceBlocks.getAllRouters().forEach(block -> {
-            LOGGER.debug(SETUP, "Setting render layer for router {}", RegistrarManager.getId(block, Registries.BLOCK));
-            RenderTypeRegistry.register(RenderType.cutout(), block);
-        });
-
-        LOGGER.debug(SETUP, "Setting render layer for paper {}", RegistrarManager.getId(DeviceBlocks.PAPER.get(), Registries.BLOCK));
-        RenderTypeRegistry.register(RenderType.cutout(), DeviceBlocks.PAPER.get());
     }
 
     public static void generateIconAtlas() {
@@ -136,7 +112,7 @@ public class ClientModEvents {
             int mode = 0;
             ResourceManager rm = resourceManager;
 
-            public boolean writeImage(AppInfo info, ResourceLocation location) {
+            public void writeImage(AppInfo info, ResourceLocation location) {
                 String path = "/assets/" + location.getNamespace() + "/" + location.getPath();
                 try {
                     if (rm == null) {
@@ -155,7 +131,7 @@ public class ClientModEvents {
                     BufferedImage icon = ImageIO.read(input);
                     if (icon.getWidth() != ICON_SIZE || icon.getHeight() != ICON_SIZE) {
                         Devices.LOGGER.error("Incorrect icon size for " + (info == null ? null : info.getId()) + " (Must be 14 by 14 pixels)");
-                        return false;
+                        return;
                     }
                     int iconU = (index % 16) * ICON_SIZE;
                     int iconV = (index / 16) * ICON_SIZE;
@@ -174,7 +150,6 @@ public class ClientModEvents {
                     if (DebugFlags.LOG_APP_ICON_STITCHES) {
                         Devices.LOGGER.info("Stitching texture: " + location);
                     }
-                    return true;
                 } catch (FileNotFoundException e) {
                     Devices.LOGGER.error("Unable to load icon for '" + (info == null ? null : info.getId()) + "': " + e.getMessage());
                     if (DebugFlags.PRINT_MISSING_APP_ICONS_STACK_TRACES) {
@@ -186,7 +161,6 @@ public class ClientModEvents {
                         e.printStackTrace();
                     }
                 }
-                return false;
             }
 
             public void finish() {

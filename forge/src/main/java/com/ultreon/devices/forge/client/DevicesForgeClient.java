@@ -11,12 +11,12 @@ public class DevicesForgeClient {
     public DevicesForgeClient(IEventBus modEventBus) {
         this.modEventBus = modEventBus;
 
+        ClientModEvents.clientInit();
+
         this.modEventBus.addListener(this::fmlClientSetup);
     }
 
     private void fmlClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            ClientModEvents.clientSetup();
-        });
+        event.enqueueWork(ClientModEvents::clientSetup);
     }
 }

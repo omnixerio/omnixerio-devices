@@ -59,8 +59,6 @@ public class PrinterBlockEntity extends NetworkDeviceBlockEntity.Colored {
 
         if (state == IDLE && remainingPrintTime == 0 && currentPrint != null) {
             if (!level.isClientSide) {
-//                BlockState state = level.getBlockState(worldPosition);
-//                double[] fixedPosition = CollisionHelper.fixRotation(state.getValue(PrinterBlock.FACING), 0.15, 0.5, 0.15, 0.5);
                 ItemEntity entity = new ItemEntity(level, worldPosition.getX(), worldPosition.getY() + 0.0625, worldPosition.getZ(), IPrint.generateItem(currentPrint));
                 entity.setDeltaMovement(new Vec3(0, 0, 0));
                 level.addFreshEntity(entity);
@@ -79,26 +77,26 @@ public class PrinterBlockEntity extends NetworkDeviceBlockEntity.Colored {
     }
 
     @Override
-    public void load(@NotNull CompoundTag compound) {
-        super.load(compound);
-        if (compound.contains("currentPrint", Tag.TAG_COMPOUND)) {
-            currentPrint = IPrint.load(compound.getCompound("currentPrint"));
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
+        if (tag.contains("currentPrint", Tag.TAG_COMPOUND)) {
+            currentPrint = IPrint.load(tag.getCompound("currentPrint"));
         }
-        if (compound.contains("totalPrintTime", Tag.TAG_INT)) {
-            totalPrintTime = compound.getInt("totalPrintTime");
+        if (tag.contains("totalPrintTime", Tag.TAG_INT)) {
+            totalPrintTime = tag.getInt("totalPrintTime");
         }
-        if (compound.contains("remainingPrintTime", Tag.TAG_INT)) {
-            remainingPrintTime = compound.getInt("remainingPrintTime");
+        if (tag.contains("remainingPrintTime", Tag.TAG_INT)) {
+            remainingPrintTime = tag.getInt("remainingPrintTime");
         }
-        if (compound.contains("state", Tag.TAG_INT)) {
-            state = State.values()[compound.getInt("state")];
+        if (tag.contains("state", Tag.TAG_INT)) {
+            state = State.values()[tag.getInt("state")];
         }
-        if (compound.contains("paperCount", Tag.TAG_INT)) {
-            paperCount = compound.getInt("paperCount");
+        if (tag.contains("paperCount", Tag.TAG_INT)) {
+            paperCount = tag.getInt("paperCount");
         }
-        if (compound.contains("queue", Tag.TAG_LIST)) {
+        if (tag.contains("queue", Tag.TAG_LIST)) {
             printQueue.clear();
-            ListTag queue = compound.getList("queue", Tag.TAG_COMPOUND);
+            ListTag queue = tag.getList("queue", Tag.TAG_COMPOUND);
             for (int i = 0; i < queue.size(); i++) {
                 IPrint print = IPrint.load(queue.getCompound(i));
                 printQueue.offer(print);
@@ -128,10 +126,6 @@ public class PrinterBlockEntity extends NetworkDeviceBlockEntity.Colored {
         CompoundTag tag = super.saveSyncTag();
         tag.putInt("paperCount", paperCount);
         return tag;
-    }
-
-    public State getState() {
-        return state;
     }
 
     public void setState(State newState) {
