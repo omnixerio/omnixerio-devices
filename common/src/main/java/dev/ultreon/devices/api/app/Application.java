@@ -147,7 +147,15 @@ public abstract class Application extends Wrappable implements DataHandler {
 
 //        GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
-        currentLayout.renderOverlay(graphics, laptop, mc, mouseX, mouseY, active);
+        int mouseOriginX = currentLayout.xPosition - currentLayout.left - x;
+        int mouseOriginY = currentLayout.yPosition - currentLayout.top - y;
+        graphics.pose().pushPose();
+        graphics.pose().translate(-mouseOriginX, -mouseOriginY, 0);
+        try {
+            currentLayout.renderOverlay(graphics, laptop, mc, mouseX + mouseOriginX, mouseY + mouseOriginY, active);
+        } finally {
+            graphics.pose().popPose();
+        }
 
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
 

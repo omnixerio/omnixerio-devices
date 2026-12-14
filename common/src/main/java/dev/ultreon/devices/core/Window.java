@@ -2,16 +2,19 @@ package dev.ultreon.devices.core;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.ultreon.devices.OmnixerioDevicesMod;
 import dev.ultreon.devices.api.app.Application;
 import dev.ultreon.devices.api.app.Dialog;
 import dev.ultreon.devices.client.Framebuffer;
 import dev.ultreon.devices.client.OmnixerioDevicesClient;
 import dev.ultreon.devices.gui.GuiButtonClose;
+import dev.ultreon.devices.util.GLHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 
@@ -98,24 +101,61 @@ public class Window<T extends Wrappable> {
         if (fbo != null) {
             graphics.flush();
 
-            fbo.begin();
-            graphics.pose().pushPose();
             int viewX = GlStateManager.Viewport.x();
             int viewY = GlStateManager.Viewport.y();
             int viewWidth = GlStateManager.Viewport.width();
             int viewHeight = GlStateManager.Viewport.height();
-            RenderSystem.viewport(width/2, height/2, width / 2, height / 2);
-            GL11.glClearColor(0, 0, 0, 1);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
-            renderInternal(graphics, gui, mc, 0, 0, mouseX, mouseY, active, partialTicks);
-            fbo.end();
-            graphics.pose().popPose();
-            RenderSystem.viewport(viewX, viewY, viewWidth, viewHeight);
+            Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+            VertexSorting previousVertexSorting = RenderSystem.getVertexSorting();
+            graphics.pose().pushPose();
+            boolean framebufferStarted = false;
+            boolean framebufferScissorStarted = false;
+            boolean projectionChanged = false;
+            try {
+                fbo.begin();
+                framebufferStarted = true;
+                RenderSystem.viewport(0, 0, width, height);
+                projectionChanged = true;
+                RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, width, height, 0, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
+                GLHelper.pushFramebufferScissor(height);
+                framebufferScissorStarted = true;
+                GL11.glClearColor(0, 0, 0, 1);
+                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
+                renderInternal(graphics, gui, mc, 0, 0, mouseX - (x + offsetX), mouseY - (y + offsetY), active, partialTicks);
+            } finally {
+                try {
+                    if (framebufferStarted) {
+                        fbo.end();
+                    }
+                } finally {
+                    try {
+                        if (framebufferScissorStarted) {
+                            GLHelper.popFramebufferScissor();
+                        }
+                    } finally {
+                        try {
+                            if (projectionChanged) {
+                                RenderSystem.setProjectionMatrix(previousProjection, previousVertexSorting);
+                            }
+                        } finally {
+                            try {
+                                graphics.pose().popPose();
+                            } finally {
+                                RenderSystem.viewport(viewX, viewY, viewWidth, viewHeight);
+                            }
+                        }
+                    }
+                }
+            }
 
             ResourceLocation id = fbo.getId();
             graphics.pose().pushPose();
             graphics.blit(id, x + offsetX, y + offsetY, width, height, 0, height, width, -height, width, height);
             graphics.pose().popPose();
+
+            if (dialogWindow != null) {
+                dialogWindow.render(graphics, gui, mc, x, y, mouseX, mouseY, active, partialTicks);
+            }
         }
     }
 
@@ -164,7 +204,6 @@ public class Window<T extends Wrappable> {
 
         if (dialogWindow != null) {
             graphics.fill(x + offsetX1, y + offsetY1, x + offsetX1 + width, y + offsetY1 + height, COLOR_WINDOW_DARK);
-            dialogWindow.render(graphics, gui, mc, x, y, mouseX, mouseY, active, partialTicks);
         }
 
         graphics.pose().popPose();
@@ -300,8 +339,8 @@ public class Window<T extends Wrappable> {
 
     private void updateComponents(int x, int y) {
         content.updateComponents(x + offsetX + 1, y + offsetY + 13);
-        btnClose.setX(x + offsetX + width - 12);
-        btnClose.setY(y + offsetY + 1);
+        btnClose.setX(width - 12);
+        btnClose.setY(1);
     }
 
     public void openDialog(Dialog dialog) {

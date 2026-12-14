@@ -15,6 +15,24 @@ import java.util.Stack;
  */
 public class GLHelper {
     public static Stack<Scissor> scissorStack = new Stack<>();
+    private static final Stack<FramebufferScissor> framebufferScissorHeights = new Stack<>();
+
+    public static void pushFramebufferScissor(int framebufferHeight) {
+        pushFramebufferScissor(framebufferHeight, 0, 0);
+    }
+
+    public static void pushFramebufferScissor(int framebufferHeight, int originX, int originY) {
+        framebufferScissorHeights.push(new FramebufferScissor(framebufferHeight, originX, originY));
+    }
+
+    public static void popFramebufferScissor() {
+        if (!framebufferScissorHeights.isEmpty()) {
+            framebufferScissorHeights.pop();
+            if (!scissorStack.isEmpty()) {
+                setScissorBox(scissorStack.peek());
+            }
+        }
+    }
 
     public static void pushScissor(int x, int y, int width, int height) {
         if (scissorStack.size() > 0) {
@@ -27,11 +45,9 @@ public class GLHelper {
             GlStateManager._enableScissorTest();
         }
 
-        Minecraft mc = Minecraft.getInstance();
-        ScaledResolution resolution = new ScaledResolution(mc);
-        double scale = resolution.getScaleFactor();
-        GlStateManager._scissorBox((int) (x * scale), (int) (mc.getWindow().getHeight() - y * scale - height * scale), (int) Math.max(0, width * scale), (int) Math.max(0, height * scale));
-        scissorStack.push(new Scissor(x, y, width, height));
+        Scissor scissor = new Scissor(x, y, width, height);
+        setScissorBox(scissor);
+        scissorStack.push(scissor);
     }
 
     public static void popScissor() {
@@ -43,18 +59,32 @@ public class GLHelper {
 
     private static void restoreScissor() {
         if (!scissorStack.isEmpty()) {
-            Scissor scissor = scissorStack.peek();
-            Minecraft mc = Minecraft.getInstance();
-            ScaledResolution resolution = new ScaledResolution(mc);
-            double scale = resolution.getScaleFactor();
-            GlStateManager._scissorBox((int) (scissor.x * scale), (int) (mc.getWindow().getHeight() - scissor.y * scale - scissor.height * scale), (int) Math.max(0, scissor.width * scale), (int) Math.max(0, scissor.height * scale));
+            setScissorBox(scissorStack.peek());
         } else {
             GlStateManager._disableScissorTest();
         }
     }
 
+    private static void setScissorBox(Scissor scissor) {
+        int width = Math.max(0, scissor.width);
+        int height = Math.max(0, scissor.height);
+        if (!framebufferScissorHeights.isEmpty()) {
+            FramebufferScissor framebufferScissor = framebufferScissorHeights.peek();
+            GlStateManager._scissorBox(scissor.x - framebufferScissor.originX, framebufferScissor.height - (scissor.y - framebufferScissor.originY) - scissor.height, width, height);
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        ScaledResolution resolution = new ScaledResolution(mc);
+        double scale = resolution.getScaleFactor();
+        GlStateManager._scissorBox((int) (scissor.x * scale), (int) (mc.getWindow().getHeight() - scissor.y * scale - scissor.height * scale), (int) Math.max(0, scissor.width * scale), (int) Math.max(0, scissor.height * scale));
+    }
+
     public static boolean isScissorStackEmpty() {
         return scissorStack.isEmpty();
+    }
+
+    private record FramebufferScissor(int height, int originX, int originY) {
     }
 
     /**

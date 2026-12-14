@@ -1,8 +1,10 @@
 package dev.ultreon.devices.core;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.architectury.injectables.annotations.PlatformOnly;
 import dev.architectury.platform.Mod;
 import dev.ultreon.devices.OmnixerioDevicesMod;
@@ -20,6 +22,7 @@ import dev.ultreon.devices.api.utils.OnlineRequest;
 import dev.ultreon.devices.api.video.CustomResolution;
 import dev.ultreon.devices.api.video.VideoInfo;
 import dev.ultreon.devices.block.entity.ComputerBlockEntity;
+import dev.ultreon.devices.client.Framebuffer;
 import dev.ultreon.devices.core.task.TaskInstallApp;
 import dev.ultreon.devices.object.AppInfo;
 import dev.ultreon.devices.programs.system.DiagnosticsApp;
@@ -49,14 +52,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
-import java.util.ArrayList;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 //TODO Intro message (created by mrcrayfish, donate here)
@@ -79,6 +82,9 @@ public class Laptop extends Screen implements System {
     private Double dragWindowFromX;
     private Double dragWindowFromY;
     private VideoInfo videoInfo;
+    private int curContentWidth;
+    private int curContentHeight;
+    private Framebuffer fbo;
 
     @PlatformOnly("fabric")
     public static List<Application> getApplicationsForFabric() {
@@ -416,7 +422,7 @@ public class Laptop extends Screen implements System {
         renderBezels(graphics, mouseX, mouseY, partialTicks);
         int posX = (width - getDeviceWidth()) / 2;
         int posY = (height - getDeviceHeight()) / 2;
-        graphics.fill(posX+10, posY+10, posX + getDeviceWidth()-10, posY + getDeviceHeight()-10, new Color(0, 0, 255).getRGB());
+        graphics.fill(posX + 10, posY + 10, posX + getDeviceWidth() - 10, posY + getDeviceHeight() - 10, new Color(0, 0, 255).getRGB());
         var bo = new ByteArrayOutputStream();
 
         double scale = Minecraft.getInstance().getWindow().getGuiScale();
@@ -424,10 +430,10 @@ public class Laptop extends Screen implements System {
         var b = new PrintStream(bo);
         bsod.throwable.printStackTrace(b);
         var str = bo.toString();
-        drawLines(graphics, Laptop.getFont(), str, posX+10, posY+10+getFont().lineHeight*2, (int) ((getDeviceWidth() - 10) * scale), new Color(255, 255, 255).getRGB());
+        drawLines(graphics, Laptop.getFont(), str, posX + 10, posY + 10 + getFont().lineHeight * 2, (int) ((getDeviceWidth() - 10) * scale), new Color(255, 255, 255).getRGB());
         graphics.pose().pushPose();
         graphics.pose().scale(2, 2, 0);
-        graphics.pose().translate((posX+10)/2f,(posY+10)/2f,0);
+        graphics.pose().translate((posX + 10) / 2f, (posY + 10) / 2f, 0);
         graphics.drawString(getFont(), "System has crashed!", 0, 0, new Color(255, 255, 255).getRGB());
         graphics.pose().popPose();
     }
@@ -435,13 +441,13 @@ public class Laptop extends Screen implements System {
     public static void drawLines(GuiGraphics graphics, Font font, String text, int x, int y, int width, int color) {
         var lines = new ArrayList<String>();
         font.getSplitter().splitLines(FormattedText.of(text.replaceAll("\r\n", "\n").replaceAll("\r", "\n")), width, Style.EMPTY).forEach(b -> lines.add(b.getString()));
-        var totalTextHeight = font.lineHeight*lines.size();
-        var textScale = (instance.videoInfo.getResolution().height()-20-(getFont().lineHeight*2))/(float)totalTextHeight;
+        var totalTextHeight = font.lineHeight * lines.size();
+        var textScale = (instance.videoInfo.getResolution().height() - 20 - (getFont().lineHeight * 2)) / (float) totalTextHeight;
         textScale = (float) (1f / Minecraft.getInstance().getWindow().getGuiScale());
         textScale = Math.max(0.5f, textScale);
         graphics.pose().pushPose();
         graphics.pose().scale(textScale, textScale, 1);
-        graphics.pose().translate(x / textScale, (y+3)/textScale, 0);
+        graphics.pose().translate(x / textScale, (y + 3) / textScale, 0);
         //poseStack.translate();
         var lineNr = 0;
         for (String s : lines) {
@@ -500,75 +506,129 @@ public class Laptop extends Screen implements System {
     public void renderLaptop(final @NotNull GuiGraphics graphics, final int mouseX, final int mouseY, float partialTicks) {
         int posX = (width - getDeviceWidth()) / 2;
         int posY = (height - getDeviceHeight()) / 2;
+        int screenX = posX + BORDER;
+        int screenY = posY + BORDER;
+        int screenWidth = getScreenWidth();
+        int screenHeight = getScreenHeight();
         // Fixes the strange partialTicks that Forge decided to give us
         final float frameTime = Minecraft.getInstance().getFrameTimeNs();
         for (Runnable task : tasks) {
             task.run();
         }
-        
+
         renderBezels(graphics, mouseX, mouseY, partialTicks);
 
-        GLHelper.pushScissor(posX, posY, videoInfo.getResolution().width() + BORDER, videoInfo.getResolution().height() + BORDER);
-        //*******************//
-        //     Wallpaper     //
-        //*******************//
-        //RenderSystem.setShaderTexture(0, WALLPAPERS.get(currentWallpaper));
-        //RenderUtil.drawRectWithTexture(pose, posX + 10, posY + 10, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 512, 288);
         Image.CACHE.forEach((s, cachedImage) -> cachedImage.delete());
-        this.wallpaperLayout.render(graphics, this, this.minecraft, posX+10, posY+10, mouseX, mouseY, true, partialTicks);
         boolean insideContext = false;
         if (context != null) {
             insideContext = isMouseInside(mouseX, mouseY, context.xPosition, context.yPosition, context.xPosition + context.width, context.yPosition + context.height);
         }
-
-        GLHelper.popScissor();
 
         //****************//
         //     Window     //
         //****************//
         graphics.pose().pushPose();
 
-        {
-         //   Window<?>[] windows1 = Arrays.stream(windows.toArray()).filter(Objects::nonNull).toArray(Window<?>[]::new);
-            for (int i = windows.size() - 1; i >= 0; i--) {
-                var window = windows.get(i);
-                if (window != null) {
-                    PoseStack.Pose last = graphics.pose().last();
-                    try {
-                        if (i == 0) {
-                            window.render(graphics, this, minecraft, posX + BORDER, posY + BORDER, mouseX, mouseY, !insideContext, partialTicks);
-                        } else {
-                            window.render(graphics, this, minecraft, posX + BORDER, posY + BORDER, Integer.MAX_VALUE, Integer.MAX_VALUE, false, partialTicks);
-                        }
-                    } catch (Exception e) {
-                        while (graphics.pose().last() != last) {
-                            graphics.pose().popPose();
-                        }
-                        RenderSystem.disableScissor();
-                        e.printStackTrace();
-                        Dialog.Message message = new Dialog.Message("An error has occurred.\nSend logs to devs.");
-                        message.setTitle("Error");
-                        CompoundTag intent = new CompoundTag();
-                        if (window.content instanceof Application app) {
-                            AppInfo info = app.getInfo();
-                            if (info != null) {
-                                intent.putString("name", info.getName());
+        updateFramebuffer();
+
+        if (fbo != null) {
+            graphics.flush();
+
+            int viewX = GlStateManager.Viewport.x();
+            int viewY = GlStateManager.Viewport.y();
+            int viewWidth = GlStateManager.Viewport.width();
+            int viewHeight = GlStateManager.Viewport.height();
+            Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+            VertexSorting previousVertexSorting = RenderSystem.getVertexSorting();
+            graphics.pose().pushPose();
+            boolean framebufferStarted = false;
+            boolean framebufferScissorStarted = false;
+            boolean projectionChanged = false;
+            try {
+                fbo.begin();
+                framebufferStarted = true;
+                RenderSystem.viewport(0, 0, screenWidth, screenHeight);
+                projectionChanged = true;
+                RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(screenX, screenX + screenWidth, screenY + screenHeight, screenY, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
+                GLHelper.pushFramebufferScissor(screenHeight, screenX, screenY);
+                framebufferScissorStarted = true;
+                GL11.glClearColor(0, 0, 0, 1);
+                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
+                GLHelper.pushScissor(screenX, screenY, screenWidth, screenHeight);
+                this.wallpaperLayout.render(graphics, this, this.minecraft, screenX, screenY, mouseX, mouseY, true, partialTicks);
+                GLHelper.popScissor();
+                {
+                    //   Window<?>[] windows1 = Arrays.stream(windows.toArray()).filter(Objects::nonNull).toArray(Window<?>[]::new);
+                    for (int i = windows.size() - 1; i >= 0; i--) {
+                        var window = windows.get(i);
+                        if (window != null) {
+                            PoseStack.Pose last = graphics.pose().last();
+                            try {
+                                if (i == 0) {
+                                    window.render(graphics, this, minecraft, posX + BORDER, posY + BORDER, mouseX, mouseY, !insideContext, partialTicks);
+                                } else {
+                                    window.render(graphics, this, minecraft, posX + BORDER, posY + BORDER, Integer.MAX_VALUE, Integer.MAX_VALUE, false, partialTicks);
+                                }
+                            } catch (Exception e) {
+                                while (graphics.pose().last() != last) {
+                                    graphics.pose().popPose();
+                                }
+                                RenderSystem.disableScissor();
+                                e.printStackTrace();
+                                Dialog.Message message = new Dialog.Message("An error has occurred.\nSend logs to devs.");
+                                message.setTitle("Error");
+                                CompoundTag intent = new CompoundTag();
+                                if (window.content instanceof Application app) {
+                                    AppInfo info = app.getInfo();
+                                    if (info != null) {
+                                        intent.putString("name", info.getName());
+                                    }
+                                    openApplication(ApplicationManager.getApplication(OmnixerioDevicesMod.id("diagnostics")), intent);
+                                    closeApplication(app);
+                                }
                             }
-                            openApplication(ApplicationManager.getApplication(OmnixerioDevicesMod.id("diagnostics")), intent);
-                            closeApplication(app);
+                            graphics.pose().translate(0, 0, 400);
                         }
                     }
-                    graphics.pose().translate(0, 0, 400);
+                }
+                bar.render(graphics, this, minecraft, posX + 10, posY + getDeviceHeight() - 28, mouseX, mouseY, frameTime);
+
+                graphics.pose().translate(0, 0, 100);
+                if (context != null) {
+                    context.render(graphics, this, minecraft, context.xPosition, context.yPosition, mouseX, mouseY, true, frameTime);
+                }
+
+            } finally {
+                try {
+                    if (framebufferStarted) {
+                        fbo.end();
+                    }
+                } finally {
+                    try {
+                        if (framebufferScissorStarted) {
+                            GLHelper.popFramebufferScissor();
+                        }
+                    } finally {
+                        try {
+                            if (projectionChanged) {
+                                RenderSystem.setProjectionMatrix(previousProjection, previousVertexSorting);
+                            }
+                        } finally {
+                            try {
+                                graphics.pose().popPose();
+                            } finally {
+                                RenderSystem.viewport(viewX, viewY, viewWidth, viewHeight);
+                            }
+                        }
+                    }
                 }
             }
-        }
-        bar.render(graphics, this, minecraft, posX + 10, posY + getDeviceHeight() - 28, mouseX, mouseY, frameTime);
 
-        graphics.pose().translate(0, 0, 100);
-        if (context != null) {
-            context.render(graphics, this, minecraft, context.xPosition, context.yPosition, mouseX, mouseY, true, frameTime);
+            ResourceLocation id = fbo.getId();
+            graphics.pose().pushPose();
+            graphics.blit(id, screenX, screenY, screenWidth, screenHeight, 0, screenHeight, screenWidth, -screenHeight, screenWidth, screenHeight);
+            graphics.pose().popPose();
         }
-
         graphics.pose().popPose();
 
         //****************************//
@@ -591,6 +651,25 @@ public class Laptop extends Screen implements System {
         GLHelper.clearScissorStack();
     }
 
+    private void updateFramebuffer() {
+        int framebufferWidth = getScreenWidth();
+        int framebufferHeight = getScreenHeight();
+        boolean refreshFramebuffer = framebufferWidth != curContentWidth || framebufferHeight != curContentHeight;
+        if (!refreshFramebuffer)
+            return;
+
+        if (fbo != null) {
+            fbo.close();
+            fbo = null;
+        }
+
+        if (framebufferWidth > 0 && framebufferHeight > 0)
+            fbo = new Framebuffer("window/" + UUID.randomUUID().toString().replace("-", ""), framebufferWidth, framebufferHeight);
+
+        curContentWidth = framebufferWidth;
+        curContentHeight = framebufferHeight;
+    }
+
     private boolean isMouseInside(int mouseX, int mouseY, int startX, int startY, int endX, int endY) {
         return mouseX >= startX && mouseX <= endX && mouseY >= startY && mouseY <= endY;
     }
@@ -606,6 +685,7 @@ public class Laptop extends Screen implements System {
         }
         return super.mouseClicked(mouseX, mouseY, mouseButton);
     }
+
     private void bsod(Throwable e) {
         this.bsod = new BSOD(e);
         e.printStackTrace();
@@ -632,10 +712,12 @@ public class Laptop extends Screen implements System {
 
     private static final class BSOD {
         private final Throwable throwable;
+
         public BSOD(Throwable e) {
             this.throwable = e;
         }
     }
+
     @SuppressWarnings("unchecked")
     public boolean mouseClickedInternal(double mouseX, double mouseY, int mouseButton) {
         this.lastMouseX = (int) mouseX;
@@ -1089,14 +1171,14 @@ public class Laptop extends Screen implements System {
     public void nextWallpaper() {
         if (!currentWallpaper.isBuiltIn()) return;
         if (currentWallpaper.location + 1 < WALLPAPERS.size()) {
-            this.currentWallpaper = new Wallpaper(currentWallpaper.location+1);
+            this.currentWallpaper = new Wallpaper(currentWallpaper.location + 1);
         }
         wallpaperUpdated();
     }
 
     public void prevWallpaper() {
         if (currentWallpaper.location - 1 >= 0) {
-            this.currentWallpaper = new Wallpaper(currentWallpaper.location-1);
+            this.currentWallpaper = new Wallpaper(currentWallpaper.location - 1);
         }
         wallpaperUpdated();
     }
@@ -1254,6 +1336,7 @@ public class Laptop extends Screen implements System {
                 this.location = location;
             }
         }
+
         private Wallpaper(String url) {
             this.url = url;
             this.location = -87;

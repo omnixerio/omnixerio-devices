@@ -38,7 +38,6 @@ public class AppGrid extends Component {
 
     private long lastClick = 0;
     private int clickedIndex;
-    private int renderX, renderY;
 
     private Layout container;
 
@@ -66,8 +65,6 @@ public class AppGrid extends Component {
 
     @Override
     protected void render(GuiGraphics graphics, Laptop laptop, Minecraft mc, int x, int y, int mouseX, int mouseY, boolean windowActive, float partialTicks) {
-        renderX = x;
-        renderY = y;
         int size = Math.min(entries.size(), verticalItems * horizontalItems);
         for (int i = 0; i < size; i++) {
             int itemX = x + (i % horizontalItems) * (itemWidth + padding) + padding;
@@ -83,8 +80,8 @@ public class AppGrid extends Component {
     protected void handleMouseClick(int mouseX, int mouseY, int mouseButton) {
         int size = Math.min(entries.size(), verticalItems * horizontalItems);
         for (int i = 0; i < size; i++) {
-            int itemX = renderX + (i % horizontalItems) * (itemWidth + padding) + padding;
-            int itemY = renderY + (i / horizontalItems) * (itemHeight + padding) + padding;
+            int itemX = xPosition + (i % horizontalItems) * (itemWidth + padding) + padding;
+            int itemY = yPosition + (i / horizontalItems) * (itemHeight + padding) + padding;
             if (GuiHelper.isMouseWithin(mouseX, mouseY, itemX, itemY, itemWidth, itemHeight)) {
                 if (System.currentTimeMillis() - this.lastClick <= 200 && clickedIndex == i) {
                     this.lastClick = 0;

@@ -84,7 +84,15 @@ public abstract class Dialog extends Wrappable {
         customLayout.render(graphics, laptop, mc, x, y, mouseX, mouseY, active, partialTicks);
         GLHelper.popScissor();
 
-        customLayout.renderOverlay(graphics, laptop, mc, mouseX, mouseY, active);
+        int mouseOriginX = customLayout.xPosition - customLayout.left - x;
+        int mouseOriginY = customLayout.yPosition - customLayout.top - y;
+        graphics.pose().pushPose();
+        graphics.pose().translate(-mouseOriginX, -mouseOriginY, 0);
+        try {
+            customLayout.renderOverlay(graphics, laptop, mc, mouseX + mouseOriginX, mouseY + mouseOriginY, active);
+        } finally {
+            graphics.pose().popPose();
+        }
 
         // TODO - Port this to 1.18.2
 //        RenderHelper.disableStandardItemLighting();

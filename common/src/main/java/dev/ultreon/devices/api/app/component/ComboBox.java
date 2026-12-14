@@ -65,7 +65,7 @@ public abstract class ComboBox<T> extends Component {
             bgColor = new Color(Color.HSBtoRGB(hsb[0], hsb[1], 1f));
             RenderSystem.setShaderColor(bgColor.getRed() / 255f, bgColor.getGreen() / 255f, bgColor.getBlue() / 255f, 1f);
 
-            this.hovered = isInside(mouseX, mouseY) && windowActive;
+            this.hovered = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height && windowActive;
             int i = this.getHoverState(this.hovered);
             int xOffset = width - height;
 
