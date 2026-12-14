@@ -334,12 +334,15 @@ public class MineBayApp extends Application {
             dialog.setPositiveListener((mouseX1, mouseY1, mouseButton1) ->
             {
                 int ticks = (int) TimeUtil.getRealTimeToTicks(selectorHours.getNumber(), selectorMinutes.getNumber(), selectorSeconds.getNumber());
+                OmnixerioDevicesMod.LOGGER.info("Auctioning item for " + ticks + " ticks, for item " + inventory.getSelectedSlotIndex());
                 TaskAddAuction task = new TaskAddAuction(inventory.getSelectedSlotIndex(), selectorAmount.getNumber(), selectorPrice.getNumber(), ticks);
                 task.setCallback((nbt, success) ->
                 {
                     if (success) {
                         List<AuctionItem> auctionItems = AuctionManager.INSTANCE.getItems();
                         items.addItem(auctionItems.getLast());
+                    } else {
+                        OmnixerioDevicesMod.LOGGER.error("Failed to auction item!");
                     }
                 });
                 TaskManager.sendTask(task);

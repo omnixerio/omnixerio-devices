@@ -113,7 +113,8 @@ public abstract class Application extends Wrappable implements DataHandler {
 
     @Override
     public void onTick() {
-        currentLayout.handleTick();
+        if (currentLayout != null)
+            currentLayout.handleTick();
     }
 
     // TODO Remove laptop instance

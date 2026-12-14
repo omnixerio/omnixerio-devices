@@ -32,7 +32,7 @@ public class AuctionItem {
     public static AuctionItem readFromNBT(CompoundTag tag) {
         UUID id = UUID.fromString(tag.getString("id"));
         CompoundTag item = tag.getCompound("item");
-        ItemStack stack = ItemStack.CODEC.decode(NbtOps.INSTANCE, tag).getOrThrow().getFirst();
+        ItemStack stack = ItemStack.CODEC.decode(NbtOps.INSTANCE, item).getOrThrow().getFirst();
         int price = tag.getInt("price");
         long timeLeft = tag.getLong("time");
         UUID sellerId = UUID.fromString(tag.getString("seller"));
