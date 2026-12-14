@@ -207,20 +207,18 @@ public abstract class OmnixerioDevicesMod {
         TaskManager.registerTask(TaskDeleteEmail::new);
         TaskManager.registerTask(TaskViewEmail::new);
 
-        if (Platform.isDevelopmentEnvironment() || OmnixerioDevicesMod.EARLY_CONFIG.enableBetaApps) {
-            // Auction
-            TaskManager.registerTask(TaskAddAuction::new);
-            TaskManager.registerTask(TaskGetAuctions::new);
-            TaskManager.registerTask(TaskBuyItem::new);
+        // Auction
+        TaskManager.registerTask(TaskAddAuction::new);
+        TaskManager.registerTask(TaskGetAuctions::new);
+        TaskManager.registerTask(TaskBuyItem::new);
 
-            // Bank
-            TaskManager.registerTask(TaskDeposit::new);
-            TaskManager.registerTask(TaskWithdraw::new);
-            TaskManager.registerTask(TaskGetBalance::new);
-            TaskManager.registerTask(TaskPay::new);
-            TaskManager.registerTask(TaskAdd::new);
-            TaskManager.registerTask(TaskRemove::new);
-        }
+        // Bank
+        TaskManager.registerTask(TaskDeposit::new);
+        TaskManager.registerTask(TaskWithdraw::new);
+        TaskManager.registerTask(TaskGetBalance::new);
+        TaskManager.registerTask(TaskPay::new);
+        TaskManager.registerTask(TaskAdd::new);
+        TaskManager.registerTask(TaskRemove::new);
 
         if (Platform.isDevelopmentEnvironment() || OmnixerioDevicesMod.EARLY_CONFIG.enableDebugApps) {
             // Applications (Developers)

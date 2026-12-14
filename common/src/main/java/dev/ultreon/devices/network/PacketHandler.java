@@ -3,6 +3,7 @@ package dev.ultreon.devices.network;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
+import dev.ultreon.devices.OmnixerioDevicesMod;
 import dev.ultreon.devices.api.task.TaskManager;
 import dev.ultreon.devices.block.entity.RouterBlockEntity;
 import dev.ultreon.devices.core.laptop.server.ServerLaptop;
@@ -51,6 +52,8 @@ public class PacketHandler {
         String name = value.taskName();
         var request = TaskManager.getTask(name);
         var tag = value.requestData();
+
+        OmnixerioDevicesMod.LOGGER.info("Received request packet with ID: " + id + " and task name: " + name);
 
         //DebugLog.log("RECEIVED from " + ctx.get().getPlayer().getUUID());
         request.processRequest(tag, Objects.requireNonNull(context.getPlayer()).level(), context.getPlayer());

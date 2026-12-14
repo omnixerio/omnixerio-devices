@@ -1,35 +1,15 @@
 architectury {
-    common(enabled_platforms.split(","))
-}
-
-loom {
-    accessWidenerPath = file("src/main/resources/devices.accesswidener")
+    common rootProject.enabled_platforms.split(',')
 }
 
 dependencies {
-    // We depend on fabric loader here to use the fabric @Environment annotations and get the mixin dependencies
-    // Do NOT use other classes from fabric loader
-    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modApi "dev.architectury:architectury:${architectury_version}"
+    // We depend on Fabric Loader here to use the Fabric @Environment annotations,
+    // which get remapped to the correct annotations on each platform.
+    // Do NOT use other classes from Fabric Loader.
+    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+
+    // Architectury API. This is optional, and you can comment it out if you don't need it.
+    modApi "dev.architectury:architectury:$rootProject.architectury_api_version"
+
     api "de.marhali:json5-java:${json5_version}"
-}
-
-sourceSets {
-    main {
-        resources.srcDirs(project(":fabric").file("src/main/generated"))
-    }
-}
-
-publishing {
-    publications {
-        mavenCommon(MavenPublication) {
-            artifactId = archives_base_name
-            from components.java
-        }
-    }
-
-    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-    repositories {
-        // Add repositories to publish to here.
-    }
 }

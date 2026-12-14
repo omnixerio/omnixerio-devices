@@ -44,8 +44,8 @@ public final class TaskManager {
 
         int requestId = manager.currentId++;
         manager.requests.put(requestId, task);
-        if(Minecraft.getInstance().getConnection() != null)
-        NetworkManager.sendToServer(C2SRequestPacket.create(requestId, task));
+        if (Minecraft.getInstance().getConnection() != null)
+            NetworkManager.sendToServer(C2SRequestPacket.create(requestId, task));
     }
 
     public static Task getTask(String name) {
