@@ -1,6 +1,5 @@
 package dev.ultreon.devices.block.entity;
 
-import dev.ultreon.devices.DeviceConfig;
 import dev.ultreon.devices.OmnixerioDevicesMod;
 import dev.ultreon.devices.api.print.IPrint;
 import dev.ultreon.devices.init.ModBlockEntities;
@@ -50,7 +49,7 @@ public class PrinterBlockEntity extends NetworkDeviceBlockEntity.Colored {
                     pipeline.putInt("remainingPrintTime", remainingPrintTime);
                     sync();
                     if (remainingPrintTime != 0 && state == PRINTING) {
-                        level.playSound(null, worldPosition, ModSounds.PRINTER_PRINTING.get(), SoundSource.BLOCKS, 0.5f, 1f);
+                        level.playSound(null, worldPosition, ModSounds.PRINTING_INK.get(), SoundSource.BLOCKS, 0.5f, 1f);
                     }
                 }
                 remainingPrintTime--;
@@ -159,7 +158,7 @@ public class PrinterBlockEntity extends NetworkDeviceBlockEntity.Colored {
 
     private void print(IPrint print) {
         assert level != null;
-        level.playSound(null, worldPosition, ModSounds.PRINTER_LOADING_PAPER.get(), SoundSource.BLOCKS, 0.5f, 1f);
+        level.playSound(null, worldPosition, ModSounds.PRINTING_PAPER.get(), SoundSource.BLOCKS, 0.5f, 1f);
 
         setState(LOADING_PAPER);
         currentPrint = print;
