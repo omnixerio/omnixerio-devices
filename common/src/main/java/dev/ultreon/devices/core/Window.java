@@ -371,7 +371,7 @@ public class Window<T extends Wrappable> {
     }
 
     public final void close() {
-        fbo.close();
+        if (fbo != null) fbo.close();
         fbo = null;
 
         if (dialogWindow != null) {
