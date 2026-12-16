@@ -385,7 +385,6 @@ public class Window<T extends Wrappable> {
         }
         if (parent != null) {
             parent.closeDialog();
-            parent.close();
         }
     }
 
