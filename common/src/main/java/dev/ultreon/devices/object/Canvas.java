@@ -51,12 +51,12 @@ public class Canvas extends Component {
 
     @Override
     public void render(GuiGraphics graphics, Laptop laptop, Minecraft mc, int x, int y, int mouseX, int mouseY, boolean windowActive, float partialTicks) {
-        graphics.fill(xPosition, yPosition, xPosition + picture.getWidth() * picture.getPixelWidth() + 2, yPosition + picture.getHeight() * picture.getPixelHeight() + 2, Color.DARK_GRAY.getRGB());
-        graphics.fill(xPosition + 1, yPosition + 1, xPosition + picture.getWidth() * picture.getPixelWidth() + 1, yPosition + picture.getHeight() * picture.getPixelHeight() + 1, Color.WHITE.getRGB());
+        graphics.fill(x, y, x + picture.getWidth() * picture.getPixelWidth() + 2, y + picture.getHeight() * picture.getPixelHeight() + 2, Color.DARK_GRAY.getRGB());
+        graphics.fill(x + 1, y + 1, x + picture.getWidth() * picture.getPixelWidth() + 1, y + picture.getHeight() * picture.getPixelHeight() + 1, Color.WHITE.getRGB());
         for (int i = 0; i < picture.getHeight(); i++) {
             for (int j = 0; j < picture.getWidth(); j++) {
-                int pixelX = xPosition + j * picture.getPixelWidth() + 1;
-                int pixelY = yPosition + i * picture.getPixelHeight() + 1;
+                int pixelX = x + j * picture.getPixelWidth() + 1;
+                int pixelY = y + i * picture.getPixelHeight() + 1;
                 graphics.fill(pixelX, pixelY, pixelX + picture.getPixelWidth(), pixelY + picture.getPixelHeight(), pixels[j + i * picture.size.width]);
                 if (showGrid) {
                     graphics.fill(pixelX, pixelY, pixelX + picture.getPixelWidth(), pixelY + 1, gridColor);
